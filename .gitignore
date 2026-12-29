@@ -13,8 +13,9 @@ coverage/
 Thumbs.db
 project-audit/
 project-audit.zip
-uploads/
+/backend/uploads/
 *.sqlite
 *.db
 
 .env
+*.rar

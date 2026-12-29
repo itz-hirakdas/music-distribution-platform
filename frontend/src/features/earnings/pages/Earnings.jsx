@@ -1,4 +1,4 @@
-
+﻿
 import { useMemo, useState } from "react";
 import {
   Wallet,
@@ -17,7 +17,7 @@ import {
   ArrowDownLeft,
 } from "lucide-react";
 
-import { releases } from "../data/releases";
+import { releases } from "../../releases/data/releases";
 
 const earningsData = {
   lifetime: 24580.75,
@@ -250,10 +250,10 @@ function Earnings() {
 
         <div className="earnings-chart">
           <div className="earnings-chart-y">
-            <span>₹4.5K</span>
-            <span>₹3K</span>
-            <span>₹1.5K</span>
-            <span>₹0</span>
+            <span>â‚¹4.5K</span>
+            <span>â‚¹3K</span>
+            <span>â‚¹1.5K</span>
+            <span>â‚¹0</span>
           </div>
 
           <div className="earnings-chart-main">
@@ -371,7 +371,7 @@ function Earnings() {
 
                 <div className="earnings-release-info">
                   <strong>{release.title}</strong>
-                  <span>{release.artist} · {release.type}</span>
+                  <span>{release.artist} Â· {release.type}</span>
                 </div>
 
                 <div className="earnings-release-amount">
@@ -509,3 +509,4 @@ function Earnings() {
 }
 
 export default Earnings;
+

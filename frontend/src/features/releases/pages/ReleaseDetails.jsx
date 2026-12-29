@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Disc3,
   UserRound,
-  Building2,
   Copyright,
   Hash,
   Clock3,
@@ -19,6 +18,57 @@ import {
   Languages,
 } from "lucide-react";
 import { releases } from "../data/releases";
+
+/* Reusable components — declared outside ReleaseDetails */
+
+function InfoItem({ label, value }) {
+  return (
+    <div className="detail-info-item">
+      <span>{label}</span>
+      <strong>{value || "Not provided"}</strong>
+    </div>
+  );
+}
+
+function Section({ icon: Icon, title, children }) {
+  return (
+    <section className="release-detail-card">
+      <div className="detail-card-heading">
+        <div className="detail-heading-icon">
+          <Icon size={19} />
+        </div>
+        <h2>{title}</h2>
+      </div>
+      <div className="detail-card-content">{children}</div>
+    </section>
+  );
+}
+
+function formatDate(date) {
+  if (!date) return "Not provided";
+
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+const statusClass = {
+  Live: "release-status-live",
+  "In Review": "release-status-review",
+  Approved: "release-status-approved",
+  Draft: "release-status-draft",
+  Rejected: "release-status-rejected",
+};
+
+const statusIcon = {
+  Live: CheckCircle2,
+  "In Review": Clock3,
+  Approved: CheckCircle2,
+  Draft: FileMusic,
+  Rejected: AlertCircle,
+};
 
 function ReleaseDetails() {
   const { id } = useParams();
@@ -40,52 +90,7 @@ function ReleaseDetails() {
     );
   }
 
-  const formatDate = (date) => {
-    if (!date) return "Not provided";
-
-    return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-  };
-
-  const statusClass = {
-    Live: "release-status-live",
-    "In Review": "release-status-review",
-    Approved: "release-status-approved",
-    Draft: "release-status-draft",
-    Rejected: "release-status-rejected",
-  };
-
-  const statusIcon = {
-    Live: CheckCircle2,
-    "In Review": Clock3,
-    Approved: CheckCircle2,
-    Draft: FileMusic,
-    Rejected: AlertCircle,
-  };
-
   const StatusIcon = statusIcon[release.status] || Clock3;
-
-  const InfoItem = ({ label, value }) => (
-    <div className="detail-info-item">
-      <span>{label}</span>
-      <strong>{value || "Not provided"}</strong>
-    </div>
-  );
-
-  const Section = ({ icon: Icon, title, children }) => (
-    <section className="release-detail-card">
-      <div className="detail-card-heading">
-        <div className="detail-heading-icon">
-          <Icon size={19} />
-        </div>
-        <h2>{title}</h2>
-      </div>
-      <div className="detail-card-content">{children}</div>
-    </section>
-  );
 
   return (
     <div className="release-details-page">
@@ -140,7 +145,9 @@ function ReleaseDetails() {
           </div>
 
           <div className="detail-hero-bottom">
-            <span className={`release-status ${statusClass[release.status] || ""}`}>
+            <span
+              className={`release-status ${statusClass[release.status] || ""}`}
+            >
               <StatusIcon size={15} />
               {release.status}
             </span>
@@ -171,12 +178,12 @@ function ReleaseDetails() {
               (release.status === "Live"
                 ? "Your release is live and available through the listed distribution platforms."
                 : release.status === "Approved"
-                ? "Your release has been approved and is awaiting distribution."
-                : release.status === "Draft"
-                ? "This release is saved as a draft and has not been submitted for review."
-                : release.status === "Rejected"
-                ? "This release requires changes before it can proceed."
-                : "Your release is currently being reviewed by the PulseNote team.")}
+                  ? "Your release has been approved and is awaiting distribution."
+                  : release.status === "Draft"
+                    ? "This release is saved as a draft and has not been submitted for review."
+                    : release.status === "Rejected"
+                      ? "This release requires changes before it can proceed."
+                      : "Your release is currently being reviewed by the PulseNote team.")}
           </p>
         </div>
       </div>
@@ -218,7 +225,10 @@ function ReleaseDetails() {
       </Section>
 
       {/* TRACK LIST */}
-      <Section icon={AudioLines} title={`Track Listing (${release.tracks.length})`}>
+      <Section
+        icon={AudioLines}
+        title={`Track Listing (${release.tracks.length})`}
+      >
         {release.tracks.length > 0 ? (
           <div className="detail-track-list">
             {release.tracks.map((track, index) => (
