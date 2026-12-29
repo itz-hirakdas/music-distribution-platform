@@ -1,0 +1,209 @@
+/* =========================================
+   PULSENOTE — REVIEW & SUBMIT STYLES
+   Add this file alongside UploadMusic.jsx
+========================================= */
+
+/* Review cards */
+.review-card {
+  width: 100%;
+  margin: 18px 0;
+  padding: 24px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 18px;
+  background:
+    linear-gradient(145deg, rgba(25, 29, 43, 0.96), rgba(12, 15, 24, 0.98));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.review-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  color: #f3f4f8;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+}
+
+.review-card h4 {
+  margin: 25px 0 12px;
+  color: #c6ccdc;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+/* Review checklist */
+.review-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.review-check-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.8fr) minmax(0, 1.5fr) 28px;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 10px 13px;
+  border: 1px solid rgba(148, 163, 184, 0.09);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  transition: background 160ms ease, border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.review-check-row:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(183, 196, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.review-check-label {
+  min-width: 0;
+  color: #aeb6c9;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.review-check-value {
+  min-width: 0;
+  color: #eef1fa;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.review-check-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  justify-self: end;
+  border-radius: 50%;
+}
+
+.review-check-status.is-complete {
+  color: #42d69a;
+  background: rgba(34, 197, 134, 0.12);
+}
+
+.review-check-status.is-missing {
+  color: #ff6878;
+  background: rgba(255, 83, 105, 0.12);
+}
+
+.review-check-status.is-optional {
+  color: #9aa3b5;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+/* Artwork preview inside review */
+.review-card .artwork-preview {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 13px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.review-card .artwork-preview img {
+  display: block;
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
+  object-fit: cover;
+  border: 1px solid rgba(183, 196, 255, 0.2);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+}
+
+.review-card .artwork-preview p {
+  margin: 0;
+  color: #dce2f1;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Review guidance text */
+.upload-page .upload-hint {
+  color: #9da7bb;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Keep review content comfortable on smaller screens */
+@media (max-width: 700px) {
+  .review-card {
+    margin: 14px 0;
+    padding: 17px;
+    border-radius: 15px;
+  }
+
+  .review-card h3 {
+    font-size: 16px;
+  }
+
+  .review-check-row {
+    grid-template-columns: minmax(0, 1fr) 26px;
+    gap: 5px 10px;
+    padding: 11px;
+  }
+
+  .review-check-label {
+    grid-column: 1;
+    font-size: 12px;
+  }
+
+  .review-check-value {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 13px;
+  }
+
+  .review-check-status {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .review-card .artwork-preview {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px;
+  }
+
+  .review-card .artwork-preview img {
+    width: 88px;
+    height: 88px;
+    flex-basis: 88px;
+  }
+}
+
+@media (max-width: 380px) {
+  .review-card {
+    padding: 13px;
+  }
+
+  .review-check-row {
+    padding: 9px;
+  }
+
+  .review-card .artwork-preview img {
+    width: 72px;
+    height: 72px;
+    flex-basis: 72px;
+  }
+}
