@@ -1,6 +1,6 @@
-
-import "../styles/upload-review.css";
-import { useState, useEffect } from "react";
+﻿
+import "../../../styles/upload-review.css";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, Upload, Music, Image, CheckCircle,
@@ -195,20 +195,18 @@ function UploadMusic() {
   const [artworkError, setArtworkError] = useState("");
   const [message, setMessage] = useState("");
   const [artworkPreview, setArtworkPreview] = useState("");
+  const artworkPreviewUrlRef = useRef("");
 
   const artistRoles = ["Primary Artist", "Featuring", "Remixer"];
 
   useEffect(() => {
-    if (!artwork) {
-      setArtworkPreview("");
-      return;
-    }
-
-    const url = URL.createObjectURL(artwork);
-    setArtworkPreview(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [artwork]);
+    return () => {
+      if (artworkPreviewUrlRef.current) {
+        URL.revokeObjectURL(artworkPreviewUrlRef.current);
+        artworkPreviewUrlRef.current = "";
+      }
+    };
+  }, []);
 
   const updateAlbum = (field, value) => {
     setAlbum((prev) => ({ ...prev, [field]: value }));
@@ -391,6 +389,13 @@ function UploadMusic() {
 
     setArtworkError("");
     setArtwork(null);
+    setArtworkPreview("");
+
+    // Clean up the previous preview URL.
+    if (artworkPreviewUrlRef.current) {
+      URL.revokeObjectURL(artworkPreviewUrlRef.current);
+      artworkPreviewUrlRef.current = "";
+    }
 
     if (!file.type.startsWith("image/")) {
       setArtworkError("Please select an image file.");
@@ -408,20 +413,25 @@ function UploadMusic() {
     const url = URL.createObjectURL(file);
 
     image.onload = () => {
+      URL.revokeObjectURL(url);
+
       if (image.width !== 3000 || image.height !== 3000) {
         setArtworkError(
           `Artwork must be exactly 3000 × 3000 px. Selected: ${image.width} × ${image.height} px.`
         );
       } else {
-        setArtwork(file);
-      }
+        const previewUrl = URL.createObjectURL(file);
 
-      URL.revokeObjectURL(url);
+        artworkPreviewUrlRef.current = previewUrl;
+
+        setArtwork(file);
+        setArtworkPreview(previewUrl);
+      }
     };
 
     image.onerror = () => {
-      setArtworkError("Unable to read this image.");
       URL.revokeObjectURL(url);
+      setArtworkError("Unable to read this image.");
     };
 
     image.src = url;
@@ -1013,7 +1023,7 @@ function UploadMusic() {
 
                 <div className="upload-form-grid">
                   <Field
-                    label="Writers — Composer *"
+                    label="Writers â€” Composer *"
                     value={track.composer}
                     onChange={(v) => updateTrack(track.id, "composer", v)}
                   />
@@ -1031,7 +1041,7 @@ function UploadMusic() {
                   />
 
                   <Field
-                    label="Artist Name — Lyricist"
+                    label="Artist Name â€” Lyricist"
                     value={track.lyricist}
                     disabled={track.lyrics === "No"}
                     onChange={(v) => updateTrack(track.id, "lyricist", v)}
@@ -1133,7 +1143,7 @@ function UploadMusic() {
 
                 <div>
                   <strong>{artwork.name}</strong>
-                  <p>3000 × 3000 px artwork selected</p>
+                  <p>3000 Ã— 3000 px artwork selected</p>
                 </div>
               </div>
             )}
@@ -1146,7 +1156,7 @@ function UploadMusic() {
               <h3>Artwork Style Guidelines</h3>
 
               <ul>
-                <li>3000 × 3000 pixels.</li>
+                <li>3000 Ã— 3000 pixels.</li>
                 <li>Professional-quality, product-relevant images.</li>
                 <li>Less than 25 MB.</li>
                 <li>RGB colour space.</li>
@@ -1328,7 +1338,7 @@ function UploadMusic() {
                         <ReviewRow
                           key={track.id}
                           label={`Track ${track.number}`}
-                          value={`${track.title || "Untitled"} — ${track.file.name}`}
+                          value={`${track.title || "Untitled"} â€” ${track.file.name}`}
                         />
                       ))}
                     </div>
@@ -1430,3 +1440,4 @@ function UploadMusic() {
 }
 
 export default UploadMusic;
+

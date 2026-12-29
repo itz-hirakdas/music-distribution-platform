@@ -1,4 +1,4 @@
-
+﻿
 import {
   Upload,
   Music2,
@@ -13,7 +13,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import StreamsChart from "../components/StreamsChart";
+import StreamsChart from "../components/../components/StreamsChart";
 
 const stats = [
   {
@@ -32,7 +32,7 @@ const stats = [
   },
   {
     title: "Estimated Earnings",
-    value: "₹18,450",
+    value: "â‚¹18,450",
     change: "+12.8%",
     icon: Wallet,
     color: "green",
@@ -59,7 +59,7 @@ const releases = [
     title: "Lost Without You",
     type: "Single",
     date: "18 Dec 2026",
-    streams: "—",
+    streams: "â€”",
     status: "In Review",
     artwork: "artwork-two",
   },
@@ -67,7 +67,7 @@ const releases = [
     title: "Summer Nights EP",
     type: "EP",
     date: "20 Dec 2026",
-    streams: "—",
+    streams: "â€”",
     status: "Action Needed",
     artwork: "artwork-three",
   },
@@ -80,7 +80,7 @@ function ArtistDashboard() {
         <div>
           <p className="welcome-label">ARTIST WORKSPACE</p>
           <h1>
-            Welcome back, Artist <span>✦</span>
+            Welcome back, Artist <span>âœ¦</span>
           </h1>
           <p className="welcome-description">
             Here's what's happening with your music today.
@@ -143,7 +143,7 @@ function ArtistDashboard() {
 
               <div className="release-details">
                 <strong>{release.title}</strong>
-                <span>{release.type} · {release.date}</span>
+                <span>{release.type} Â· {release.date}</span>
               </div>
 
               <div className="release-streams">
@@ -215,3 +215,4 @@ function ArtistDashboard() {
 }
 
 export default ArtistDashboard;
+

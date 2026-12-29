@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   Settings as SettingsIcon,
@@ -6,7 +5,6 @@ import {
   ShieldCheck,
   Bell,
   SlidersHorizontal,
-  Mail,
   Lock,
   Globe,
   Save,
@@ -49,8 +47,6 @@ export default function Settings() {
       </div>
 
       <form onSubmit={handleSave}>
-        {/* ACCOUNT SETTINGS */}
-
         <section className="settings-card">
           <div className="settings-section-heading">
             <div className="settings-icon">
@@ -79,8 +75,6 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* SECURITY */}
-
         <section className="settings-card">
           <div className="settings-section-heading">
             <div className="settings-icon">
@@ -100,7 +94,9 @@ export default function Settings() {
                 <span>Keep your account password secure.</span>
               </div>
             </div>
-            <span className="settings-value">Password management coming soon</span>
+            <span className="settings-value">
+              Password management coming soon
+            </span>
           </div>
 
           <div className="settings-info-row">
@@ -123,8 +119,6 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* NOTIFICATIONS */}
-
         <section className="settings-card">
           <div className="settings-section-heading">
             <div className="settings-icon">
@@ -145,7 +139,8 @@ export default function Settings() {
             {
               key: "qcUpdates",
               title: "QC Review Updates",
-              description: "Receive notifications about QC approval or rejection.",
+              description:
+                "Receive notifications about QC approval or rejection.",
             },
             {
               key: "earningsUpdates",
@@ -181,8 +176,6 @@ export default function Settings() {
           ))}
         </section>
 
-        {/* PREFERENCES */}
-
         <section className="settings-card">
           <div className="settings-section-heading">
             <div className="settings-icon">
@@ -202,7 +195,7 @@ export default function Settings() {
 
             <select
               value={language}
-              onChange={(e) => setLanguage(e.target.value)}
+              onChange={(event) => setLanguage(event.target.value)}
             >
               <option value="English">English</option>
               <option value="Hindi">Hindi</option>

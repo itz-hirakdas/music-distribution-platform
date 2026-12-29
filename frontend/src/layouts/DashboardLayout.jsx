@@ -1,7 +1,7 @@
-
+﻿
 import { useEffect, useState } from "react";
-import Sidebar from "../components/Sidebar";
-import Topbar from "../components/Topbar";
+import Sidebar from "../components/shared/Sidebar";
+import Topbar from "../components/shared/Topbar";
 
 function DashboardLayout({ children }) {
   const [theme, setTheme] = useState(() => {
@@ -29,3 +29,4 @@ function DashboardLayout({ children }) {
 }
 
 export default DashboardLayout;
+

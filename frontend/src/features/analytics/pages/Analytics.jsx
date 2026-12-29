@@ -1,8 +1,7 @@
-
+﻿
 import { useMemo, useState } from "react";
 import {
   Activity,
-  ArrowDownRight,
   ArrowUpRight,
   BarChart3,
   CalendarDays,
@@ -15,7 +14,7 @@ import {
   Users,
 } from "lucide-react";
 
-import { releases } from "../data/releases";
+import { releases } from "../../releases/data/releases";
 
 const demoAnalytics = {
   all: {
@@ -42,14 +41,12 @@ const releaseAnalytics = {
       "YouTube Music": 7600,
       Other: 4000,
     },
-    tracks: [
-      { title: "Midnight Dreams", streams: 45200 },
-    ],
+    tracks: [{ title: "Midnight Dreams", streams: 45200 }],
   },
   "PN-1002": {
     streams: 28600,
     listeners: 10900,
-    revenue: 194.20,
+    revenue: 194.2,
     platforms: {
       Spotify: 9800,
       "Apple Music": 5200,
@@ -76,30 +73,26 @@ const releaseAnalytics = {
   "PN-1004": {
     streams: 32100,
     listeners: 12600,
-    revenue: 218.50,
+    revenue: 218.5,
     platforms: {
       Spotify: 12600,
       "Apple Music": 5400,
       "YouTube Music": 8100,
       Other: 6000,
     },
-    tracks: [
-      { title: "Broken Heart", streams: 32100 },
-    ],
+    tracks: [{ title: "Broken Heart", streams: 32100 }],
   },
   "PN-1005": {
     streams: 19900,
     listeners: 6300,
-    revenue: 117.50,
+    revenue: 117.5,
     platforms: {
       Spotify: 10400,
       "Apple Music": 3200,
       "YouTube Music": 4900,
       Other: 1400,
     },
-    tracks: [
-      { title: "Summer Vibes", streams: 19900 },
-    ],
+    tracks: [{ title: "Summer Vibes", streams: 19900 }],
   },
 };
 
@@ -180,7 +173,6 @@ function Analytics() {
         );
 
   const chartData = chartValues[dateRange] || chartValues["30 days"];
-
   const chartMax = Math.max(...chartData, 1);
 
   const tracks =
@@ -217,30 +209,25 @@ function Analytics() {
         </div>
       </div>
 
-      {/* FILTERS */}
       <div className="analytics-toolbar">
         <div className="analytics-release-select">
           <Disc3 size={17} />
-
           <select
             value={selectedRelease}
             onChange={(e) => setSelectedRelease(e.target.value)}
           >
             <option value="all">All Releases</option>
-
             {releases.map((release) => (
               <option key={release.id} value={release.id}>
                 {release.title}
               </option>
             ))}
           </select>
-
           <ChevronDown size={15} />
         </div>
 
         <div className="analytics-date-select">
           <CalendarDays size={16} />
-
           <select
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value)}
@@ -250,7 +237,6 @@ function Analytics() {
             <option>90 days</option>
             <option>12 months</option>
           </select>
-
           <ChevronDown size={15} />
         </div>
       </div>
@@ -267,7 +253,6 @@ function Analytics() {
               <Disc3 size={30} />
             )}
           </div>
-
           <div>
             <span>RELEASE ANALYTICS</span>
             <h2>{selectedReleaseInfo.title}</h2>
@@ -275,14 +260,12 @@ function Analytics() {
               {selectedReleaseInfo.artist} · {selectedReleaseInfo.type}
             </p>
           </div>
-
           <div className="analytics-release-status">
             {selectedReleaseInfo.status}
           </div>
         </div>
       )}
 
-      {/* OVERVIEW CARDS */}
       <div className="analytics-stats-grid">
         <div className="analytics-stat-card">
           <div className="analytics-stat-top">
@@ -334,9 +317,7 @@ function Analytics() {
             </div>
           </div>
           <h2>
-            {
-              platformData.filter((platform) => platform.streams > 0).length
-            }
+            {platformData.filter((platform) => platform.streams > 0).length}
           </h2>
           <div className="analytics-stat-footer neutral">
             <Disc3 size={14} />
@@ -345,14 +326,12 @@ function Analytics() {
         </div>
       </div>
 
-      {/* STREAM CHART */}
       <section className="analytics-panel">
         <div className="analytics-panel-header">
           <div>
             <h2>Streaming Performance</h2>
             <p>Illustrative stream activity over time.</p>
           </div>
-
           <span className="analytics-chart-period">{dateRange}</span>
         </div>
 
@@ -377,9 +356,7 @@ function Analytics() {
                 <div className="analytics-chart-column" key={index}>
                   <div
                     className="analytics-chart-bar"
-                    style={{
-                      height: `${(value / chartMax) * 88}%`,
-                    }}
+                    style={{ height: `${(value / chartMax) * 88}%` }}
                     title={`Demo activity: ${value}`}
                   />
                 </div>
@@ -399,7 +376,6 @@ function Analytics() {
         </div>
       </section>
 
-      {/* PLATFORM ANALYTICS */}
       <section className="analytics-panel">
         <div className="analytics-panel-header">
           <div>
@@ -413,9 +389,7 @@ function Analytics() {
             (platform) => (
               <button
                 key={platform}
-                className={
-                  selectedPlatform === platform ? "active" : ""
-                }
+                className={selectedPlatform === platform ? "active" : ""}
                 onClick={() => setSelectedPlatform(platform)}
               >
                 {platform}
@@ -437,7 +411,6 @@ function Analytics() {
                   >
                     <Icon size={19} />
                   </div>
-
                   <div>
                     <strong>{platform.name}</strong>
                     <span>{platform.percentage.toFixed(1)}% of streams</span>
@@ -462,7 +435,6 @@ function Analytics() {
         </div>
       </section>
 
-      {/* TRACK PERFORMANCE */}
       <section className="analytics-panel">
         <div className="analytics-panel-header">
           <div>
@@ -478,20 +450,20 @@ function Analytics() {
         {sortedTracks.length > 0 ? (
           <div className="analytics-track-list">
             {sortedTracks.map((track, index) => (
-              <div className="analytics-track-row" key={`${track.title}-${index}`}>
+              <div
+                className="analytics-track-row"
+                key={`${track.title}-${index}`}
+              >
                 <div className="analytics-track-rank">
                   {String(index + 1).padStart(2, "0")}
                 </div>
-
                 <div className="analytics-track-icon">
                   <Music2 size={18} />
                 </div>
-
                 <div className="analytics-track-info">
                   <strong>{track.title}</strong>
                   <span>{track.releaseTitle}</span>
                 </div>
-
                 <div className="analytics-track-streams">
                   <strong>{formatNumber(track.streams)}</strong>
                   <span>Streams</span>
