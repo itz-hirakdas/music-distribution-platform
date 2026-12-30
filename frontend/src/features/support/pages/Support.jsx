@@ -13,7 +13,10 @@ import {
   AlertCircle,
   Plus,
   ShieldCheck,
+  Crown,
+  Sparkles,
 } from "lucide-react";
+import { useAuth } from "../../../app/providers/AuthProvider";
 
 const faqs = [
   {
@@ -24,7 +27,7 @@ const faqs = [
   {
     question: "How long does QC review take?",
     answer:
-      "Your release will be reviewed by the PulseNote team. You can track its review status in the My Releases section.",
+      "Your release will be reviewed by the APD Records team. You can track its review status in the My Releases section.",
   },
   {
     question: "Why was my release rejected?",
@@ -44,6 +47,9 @@ const faqs = [
 ];
 
 export default function Support() {
+  const { user } = useAuth();
+  const isArtistPro = user?.role === "artist_pro";
+
   const [activeFaq, setActiveFaq] = useState(null);
 
   const [ticket, setTicket] = useState({
@@ -56,14 +62,14 @@ export default function Support() {
 
   const [tickets, setTickets] = useState([
     {
-      id: "PN-TKT-1001",
+      id: "APD-TKT-1001",
       subject: "Release status enquiry",
       category: "Release Issues",
       status: "In Progress",
       date: "24 Dec 2026",
     },
     {
-      id: "PN-TKT-1002",
+      id: "APD-TKT-1002",
       subject: "Artwork review question",
       category: "QC & Review",
       status: "Resolved",
@@ -77,8 +83,8 @@ export default function Support() {
     event.preventDefault();
 
     const newTicket = {
-      id: `PN-TKT-${1000 + tickets.length + 1}`,
-      subject: ticket.subject,
+      id: `APD-TKT-${1000 + tickets.length + 1}`,
+      subject: ticket.subject.trim(),
       category: ticket.category,
       status: "Open",
       date: new Date().toLocaleDateString("en-IN", {
@@ -103,10 +109,8 @@ export default function Support() {
   };
 
   return (
-    <div className="support-page">
-
+    <div className={`support-page ${isArtistPro ? "support-page-pro" : ""}`}>
       {/* HEADER */}
-
       <div className="support-heading">
         <div>
           <h1>Help & Support</h1>
@@ -120,13 +124,35 @@ export default function Support() {
         </div>
       </div>
 
-      {/* HERO */}
+      {/* ARTIST PRO BANNER */}
+      {isArtistPro && (
+        <div className="support-pro-banner">
+          <div className="support-pro-icon">
+            <Crown size={24} />
+          </div>
 
+          <div className="support-pro-content">
+            <strong>Artist Pro Support</strong>
+            <p>
+              Your professional workspace includes a dedicated support
+              experience. Identify your Pro account when submitting
+              support requests.
+            </p>
+          </div>
+
+          <span className="support-pro-badge">
+            <Sparkles size={12} />
+            PRO
+          </span>
+        </div>
+      )}
+
+      {/* HERO */}
       <section className="support-hero">
         <div className="support-hero-content">
           <span className="support-hero-tag">
             <MessageCircle size={14} />
-            PULSENOTE SUPPORT CENTER
+            APD RECORDS SUPPORT CENTER
           </span>
 
           <h2>How can we help you?</h2>
@@ -156,9 +182,7 @@ export default function Support() {
       </section>
 
       {/* QUICK HELP */}
-
       <div className="support-quick-grid">
-
         <div className="support-quick-card">
           <div className="support-quick-icon">
             <FileText size={21} />
@@ -171,11 +195,11 @@ export default function Support() {
 
         <div className="support-quick-card">
           <div className="support-quick-icon">
-            <ShieldCheckIcon />
+            <ShieldCheck size={21} />
           </div>
           <div>
             <h3>QC & Verification</h3>
-            <p>Review feedback and account verification.</p>
+            <p>Review feedback and account assistance.</p>
           </div>
         </div>
 
@@ -188,51 +212,71 @@ export default function Support() {
             <p>Login, profile and account settings.</p>
           </div>
         </div>
-
       </div>
 
       {/* TICKET FORM */}
-
       {showForm && (
         <section className="support-card">
           <div className="support-card-heading">
             <div>
-              <h2>Create Support Ticket</h2>
-              <p>Describe your issue and our team can review it.</p>
+              <h2>
+                {isArtistPro
+                  ? "Create Pro Support Request"
+                  : "Create Support Ticket"}
+              </h2>
+              <p>
+                Describe your issue so our team can review it.
+              </p>
             </div>
 
             <button
               type="button"
               className="support-close-btn"
               onClick={() => setShowForm(false)}
+              aria-label="Close support form"
             >
               ×
             </button>
           </div>
 
+          {isArtistPro && (
+            <div className="support-pro-form-note">
+              <Crown size={16} />
+              <span>
+                This request is being created from an Artist Pro account.
+              </span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="support-form">
-
             <div className="support-form-grid">
-
               <div className="support-field">
-                <label>Subject</label>
+                <label htmlFor="support-subject">Subject</label>
                 <input
+                  id="support-subject"
                   type="text"
                   placeholder="Enter ticket subject"
                   value={ticket.subject}
-                  onChange={(e) =>
-                    setTicket({ ...ticket, subject: e.target.value })
+                  onChange={(event) =>
+                    setTicket({
+                      ...ticket,
+                      subject: event.target.value,
+                    })
                   }
                   required
                 />
               </div>
 
               <div className="support-field">
-                <label>Category</label>
+                <label htmlFor="support-category">Category</label>
                 <select
+                  id="support-category"
                   value={ticket.category}
-                  onChange={(e) =>
-                    setTicket({ ...ticket, category: e.target.value })
+                  onChange={(event) =>
+                    setTicket({
+                      ...ticket,
+                      category: event.target.value,
+                    })
                   }
                 >
                   <option>Release Issues</option>
@@ -246,11 +290,15 @@ export default function Support() {
               </div>
 
               <div className="support-field">
-                <label>Priority</label>
+                <label htmlFor="support-priority">Priority</label>
                 <select
+                  id="support-priority"
                   value={ticket.priority}
-                  onChange={(e) =>
-                    setTicket({ ...ticket, priority: e.target.value })
+                  onChange={(event) =>
+                    setTicket({
+                      ...ticket,
+                      priority: event.target.value,
+                    })
                   }
                 >
                   <option>Low</option>
@@ -260,27 +308,38 @@ export default function Support() {
               </div>
 
               <div className="support-field">
-                <label>Release ID (Optional)</label>
+                <label htmlFor="support-release-id">
+                  Release ID (Optional)
+                </label>
                 <input
+                  id="support-release-id"
                   type="text"
-                  placeholder="e.g. PN-1001"
+                  placeholder="e.g. APD-1001"
                   value={ticket.releaseId}
-                  onChange={(e) =>
-                    setTicket({ ...ticket, releaseId: e.target.value })
+                  onChange={(event) =>
+                    setTicket({
+                      ...ticket,
+                      releaseId: event.target.value,
+                    })
                   }
                 />
               </div>
-
             </div>
 
             <div className="support-field">
-              <label>Describe Your Issue</label>
+              <label htmlFor="support-message">
+                Describe Your Issue
+              </label>
               <textarea
+                id="support-message"
                 rows="5"
                 placeholder="Explain your issue in detail..."
                 value={ticket.message}
-                onChange={(e) =>
-                  setTicket({ ...ticket, message: e.target.value })
+                onChange={(event) =>
+                  setTicket({
+                    ...ticket,
+                    message: event.target.value,
+                  })
                 }
                 required
               />
@@ -300,13 +359,11 @@ export default function Support() {
                 Submit Ticket
               </button>
             </div>
-
           </form>
         </section>
       )}
 
       {/* MY TICKETS */}
-
       <section className="support-card">
         <div className="support-card-heading">
           <div>
@@ -325,10 +382,8 @@ export default function Support() {
         </div>
 
         <div className="support-ticket-list">
-
           {tickets.map((item) => (
             <div className="support-ticket-row" key={item.id}>
-
               <div className="support-ticket-icon">
                 <MessageCircle size={19} />
               </div>
@@ -345,8 +400,8 @@ export default function Support() {
                   item.status === "Resolved"
                     ? "resolved"
                     : item.status === "In Progress"
-                    ? "progress"
-                    : "open"
+                      ? "progress"
+                      : "open"
                 }`}
               >
                 {item.status === "Resolved" ? (
@@ -358,15 +413,12 @@ export default function Support() {
                 )}
                 {item.status}
               </span>
-
             </div>
           ))}
-
         </div>
       </section>
 
       {/* FAQ */}
-
       <section className="support-card">
         <div className="support-card-heading">
           <div>
@@ -376,16 +428,15 @@ export default function Support() {
         </div>
 
         <div className="support-faq-list">
-
           {faqs.map((faq, index) => (
             <div className="support-faq-item" key={index}>
-
               <button
                 type="button"
                 className="support-faq-question"
                 onClick={() =>
                   setActiveFaq(activeFaq === index ? null : index)
                 }
+                aria-expanded={activeFaq === index}
               >
                 <span>{faq.question}</span>
 
@@ -401,37 +452,25 @@ export default function Support() {
                   {faq.answer}
                 </div>
               )}
-
             </div>
           ))}
-
         </div>
       </section>
 
       {/* CONTACT */}
-
       <section className="support-contact-card">
         <div className="support-contact-icon">
-          <MailIcon />
+          <MessageCircle size={21} />
         </div>
 
         <div>
           <h3>Still need help?</h3>
           <p>
-            Contact the PulseNote support team for further assistance.
+            Contact the APD Records support team for further assistance.
           </p>
           <span>Support email will be configured before launch.</span>
         </div>
       </section>
-
     </div>
   );
-}
-
-function ShieldCheckIcon() {
-  return <ShieldCheck size={21} />;
-}
-
-function MailIcon() {
-  return <MessageCircle size={21} />;
 }

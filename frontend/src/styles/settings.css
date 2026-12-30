@@ -1,25 +1,28 @@
 
-/* =================================
-   SETTINGS PAGE
-================================= */
+/* ========================================
+   APD RECORDS — SETTINGS PAGE
+======================================== */
 
 .settings-page {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding-bottom: 40px;
-  color: #f1f1f7;
+  color: var(--text);
+  min-width: 0;
 }
 
 .settings-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 18px;
   margin-bottom: 28px;
 }
 
 .settings-heading h1 {
   margin: 0 0 8px;
+  color: var(--text);
   font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.7px;
@@ -27,7 +30,7 @@
 
 .settings-heading p {
   margin: 0;
-  color: #9293a5;
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -37,21 +40,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b8a0ff;
-  background: rgba(151, 112, 255, 0.13);
-  border: 1px solid rgba(151, 112, 255, 0.18);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
   border-radius: 13px;
+  flex-shrink: 0;
 }
 
-/* =================================
-   SETTINGS CARDS
-================================= */
+/* SETTINGS CARDS */
 
 .settings-card {
   padding: 25px;
   margin-bottom: 22px;
-  background: #0c0d15;
-  border: 1px solid #20212e;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
   border-radius: 16px;
 }
 
@@ -69,27 +71,26 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #b8a0ff;
-  background: rgba(151, 112, 255, 0.13);
-  border: 1px solid rgba(151, 112, 255, 0.16);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
   border-radius: 11px;
 }
 
 .settings-section-heading h2 {
   margin: 0 0 5px;
+  color: var(--text);
   font-size: 16px;
   font-weight: 650;
 }
 
 .settings-section-heading p {
   margin: 0;
-  color: #898a9d;
+  color: var(--muted);
   font-size: 12px;
 }
 
-/* =================================
-   SETTINGS ROWS
-================================= */
+/* SETTINGS ROWS */
 
 .settings-info-row {
   min-height: 70px;
@@ -98,7 +99,7 @@
   justify-content: space-between;
   gap: 18px;
   padding: 15px 0;
-  border-top: 1px solid #20212e;
+  border-top: 1px solid var(--border);
 }
 
 .settings-info-row > div:first-child {
@@ -108,22 +109,22 @@
 }
 
 .settings-info-row strong {
-  color: #e9e9f2;
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
 }
 
 .settings-info-row span {
-  color: #85869a;
+  color: var(--muted);
   font-size: 12px;
 }
 
 .settings-value {
   text-align: right;
-  color: #a99add !important;
+  color: var(--accent) !important;
 }
 
-/* Security row */
+/* SECURITY ROW */
 
 .settings-row-icon {
   display: flex;
@@ -133,7 +134,7 @@
 
 .settings-row-icon > svg {
   flex-shrink: 0;
-  color: #a995e9;
+  color: var(--accent);
 }
 
 .settings-row-icon > div {
@@ -142,9 +143,7 @@
   gap: 6px;
 }
 
-/* =================================
-   TOGGLE SWITCH
-================================= */
+/* TOGGLE SWITCH */
 
 .settings-switch {
   position: relative;
@@ -166,8 +165,8 @@
 .settings-switch-slider {
   position: absolute;
   inset: 0;
-  background: #343542;
-  border: 1px solid #464756;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
   border-radius: 30px;
   transition: 0.25s ease;
 }
@@ -179,14 +178,14 @@
   height: 16px;
   left: 3px;
   top: 3px;
-  background: #c1c1ce;
+  background: var(--muted);
   border-radius: 50%;
   transition: 0.25s ease;
 }
 
 .settings-switch input:checked + .settings-switch-slider {
-  background: #8659e9;
-  border-color: #9a75f5;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .settings-switch input:checked + .settings-switch-slider::before {
@@ -195,13 +194,11 @@
 }
 
 .settings-switch input:focus-visible + .settings-switch-slider {
-  outline: 2px solid #b8a0ff;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-/* =================================
-   PREFERENCES
-================================= */
+/* PREFERENCES */
 
 .settings-field {
   display: flex;
@@ -214,42 +211,41 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #d8d8e3;
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
 }
 
 .settings-field label svg {
-  color: #a995e9;
+  color: var(--accent);
 }
 
 .settings-field select {
   width: 100%;
   height: 47px;
   padding: 0 14px;
-  color: #f1f1f7;
-  background: #080911;
-  border: 1px solid #292a39;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 9px;
   outline: none;
   font-family: inherit;
   font-size: 13px;
   cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .settings-field select:focus {
-  border-color: #9470ff;
-  box-shadow: 0 0 0 3px rgba(148, 112, 255, 0.09);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .settings-field select option {
-  color: #f1f1f7;
-  background: #10111b;
+  color: var(--text);
+  background: var(--surface-card);
 }
 
-/* =================================
-   SAVE BUTTON
-================================= */
+/* SAVE BUTTON */
 
 .settings-save-area {
   display: flex;
@@ -265,8 +261,8 @@
   gap: 9px;
   padding: 0 22px;
   color: #ffffff;
-  background: linear-gradient(135deg, #8055ed, #a05cf5);
-  border: none;
+  background: var(--accent);
+  border: 1px solid var(--accent);
   border-radius: 9px;
   font-family: inherit;
   font-size: 13px;
@@ -276,13 +272,23 @@
 }
 
 .settings-save-btn:hover {
+  background: var(--accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 7px 22px rgba(137, 87, 239, 0.25);
+  box-shadow: var(--shadow-md);
 }
 
-/* =================================
-   RESPONSIVE
-================================= */
+.settings-save-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* DARK THEME */
+
+[data-theme="dark"] .settings-field select {
+  background: var(--surface-soft);
+}
+
+/* RESPONSIVE */
 
 @media (max-width: 700px) {
   .settings-page {
@@ -312,5 +318,162 @@
 
   .settings-save-btn {
     width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .settings-card {
+    padding: 15px;
+  }
+
+  .settings-section-heading {
+    gap: 10px;
+  }
+
+  .settings-section-heading h2 {
+    font-size: 15px;
+  }
+
+  .settings-section-heading p {
+    font-size: 11px;
+  }
+
+  .settings-info-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .settings-value {
+    max-width: 100%;
+    text-align: left;
+  }
+}
+
+
+
+
+/* ========================================
+   ARTIST PRO — SETTINGS ENHANCEMENTS
+======================================== */
+
+.settings-pro-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 20px;
+  background: linear-gradient(
+    120deg,
+    var(--accent-soft),
+    var(--surface-card)
+  );
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.settings-pro-icon {
+  width: 45px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.settings-pro-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-pro-content strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.settings-pro-content p {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.settings-pro-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  color: var(--accent);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.7px;
+  white-space: nowrap;
+}
+
+.settings-pro-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-weight: 650;
+}
+
+.settings-page-pro .settings-card {
+  border-radius: 15px;
+}
+
+.settings-page-pro .settings-heading h1 {
+  letter-spacing: -0.8px;
+}
+
+.settings-security-note {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  color: var(--muted-strong);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+  .settings-pro-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+
+  .settings-pro-content {
+    flex-basis: calc(100% - 65px);
+  }
+
+  .settings-pro-badge {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .settings-pro-banner {
+    gap: 11px;
+  }
+
+  .settings-pro-content {
+    flex-basis: 100%;
+  }
+
+  .settings-pro-icon {
+    width: 40px;
+    height: 40px;
   }
 }

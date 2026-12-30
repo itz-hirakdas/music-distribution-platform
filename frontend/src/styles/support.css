@@ -1,14 +1,15 @@
 
-/* =====================================
-   PULSENOTE SUPPORT PAGE
-===================================== */
+/* ========================================
+   APD RECORDS — SUPPORT PAGE
+======================================== */
 
 .support-page {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding-bottom: 40px;
-  color: #f1f1f7;
+  color: var(--text);
+  min-width: 0;
 }
 
 /* HEADER */
@@ -17,11 +18,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 18px;
   margin-bottom: 26px;
 }
 
 .support-heading h1 {
   margin: 0 0 8px;
+  color: var(--text);
   font-size: 27px;
   font-weight: 700;
   letter-spacing: -0.7px;
@@ -29,7 +32,7 @@
 
 .support-heading p {
   margin: 0;
-  color: #9293a5;
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -39,15 +42,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b8a0ff;
-  background: rgba(151, 112, 255, 0.13);
-  border: 1px solid rgba(151, 112, 255, 0.18);
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
   border-radius: 13px;
 }
 
-/* =====================================
-   HERO SECTION
-===================================== */
+/* HERO SECTION */
 
 .support-hero {
   position: relative;
@@ -62,16 +64,16 @@
   background:
     radial-gradient(
       circle at 80% 20%,
-      rgba(143, 79, 255, 0.22),
+      rgba(119, 59, 67, 0.13),
       transparent 35%
     ),
     radial-gradient(
       circle at 10% 100%,
-      rgba(255, 64, 112, 0.12),
+      rgba(119, 59, 67, 0.09),
       transparent 40%
     ),
-    linear-gradient(115deg, #171124, #10101c 65%, #151020);
-  border: 1px solid #302441;
+    var(--surface-card);
+  border: 1px solid var(--border);
   border-radius: 17px;
 }
 
@@ -86,7 +88,7 @@
   align-items: center;
   gap: 7px;
   margin-bottom: 17px;
-  color: #c2a8ff;
+  color: var(--accent);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.3px;
@@ -94,7 +96,7 @@
 
 .support-hero h2 {
   margin: 0 0 11px;
-  color: #ffffff;
+  color: var(--text);
   font-size: 29px;
   font-weight: 750;
   letter-spacing: -0.8px;
@@ -102,7 +104,7 @@
 
 .support-hero p {
   margin: 0 0 22px;
-  color: #b4adca;
+  color: var(--muted-strong);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -114,9 +116,9 @@
   justify-content: center;
   gap: 8px;
   padding: 0 17px;
-  color: white;
-  background: linear-gradient(135deg, #8055ed, #a05cf5);
-  border: none;
+  color: #ffffff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
   border-radius: 8px;
   font-family: inherit;
   font-size: 12px;
@@ -126,11 +128,12 @@
 }
 
 .support-primary-btn:hover {
+  background: var(--accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 7px 20px rgba(137, 87, 239, 0.25);
+  box-shadow: var(--shadow-md);
 }
 
-/* Hero artwork */
+/* HERO ARTWORK */
 
 .support-hero-art {
   position: relative;
@@ -148,22 +151,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #d6c6ff;
-  background: rgba(159, 111, 255, 0.13);
-  border: 1px solid rgba(181, 143, 255, 0.35);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  box-shadow:
-    0 0 35px rgba(151, 112, 255, 0.16),
-    inset 0 0 25px rgba(151, 112, 255, 0.09);
+  box-shadow: 0 0 35px var(--accent-soft);
 }
 
 .support-art-dot {
   position: absolute;
   width: 9px;
   height: 9px;
-  background: #c19aff;
+  background: var(--accent);
   border-radius: 50%;
-  box-shadow: 0 0 15px #a46aff;
+  box-shadow: 0 0 15px var(--accent);
 }
 
 .dot-one {
@@ -174,8 +175,8 @@
 .dot-two {
   bottom: 35px;
   left: 10px;
-  background: #ff718f;
-  box-shadow: 0 0 15px #ff718f;
+  background: var(--danger);
+  box-shadow: 0 0 15px var(--danger);
 }
 
 .dot-three {
@@ -185,9 +186,7 @@
   height: 6px;
 }
 
-/* =====================================
-   QUICK SUPPORT CARDS
-===================================== */
+/* QUICK SUPPORT CARDS */
 
 .support-quick-grid {
   display: grid;
@@ -202,15 +201,16 @@
   align-items: center;
   gap: 14px;
   padding: 18px;
-  background: #0c0d15;
-  border: 1px solid #20212e;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
   border-radius: 13px;
   transition: 0.2s ease;
 }
 
 .support-quick-card:hover {
-  border-color: #51406f;
+  border-color: var(--border-strong);
   transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
 }
 
 .support-quick-icon {
@@ -220,33 +220,32 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #b8a0ff;
-  background: rgba(151, 112, 255, 0.13);
+  color: var(--accent);
+  background: var(--accent-soft);
   border-radius: 11px;
 }
 
 .support-quick-card h3 {
   margin: 0 0 6px;
+  color: var(--text);
   font-size: 13px;
   font-weight: 650;
 }
 
 .support-quick-card p {
   margin: 0;
-  color: #85869a;
+  color: var(--muted);
   font-size: 11px;
   line-height: 1.5;
 }
 
-/* =====================================
-   GENERAL SUPPORT CARD
-===================================== */
+/* GENERAL SUPPORT CARD */
 
 .support-card {
   padding: 25px;
   margin-bottom: 22px;
-  background: #0c0d15;
-  border: 1px solid #20212e;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
   border-radius: 15px;
 }
 
@@ -260,19 +259,18 @@
 
 .support-card-heading h2 {
   margin: 0 0 6px;
+  color: var(--text);
   font-size: 16px;
   font-weight: 650;
 }
 
 .support-card-heading p {
   margin: 0;
-  color: #898a9d;
+  color: var(--muted);
   font-size: 12px;
 }
 
-/* =====================================
-   TICKET FORM
-===================================== */
+/* TICKET FORM */
 
 .support-close-btn {
   width: 32px;
@@ -280,12 +278,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #aaaabd;
-  background: #191a26;
-  border: 1px solid #303141;
+  color: var(--muted-strong);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 21px;
   cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.support-close-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
 }
 
 .support-form {
@@ -308,7 +312,7 @@
 }
 
 .support-field label {
-  color: #d8d8e3;
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -318,9 +322,9 @@
 .support-field textarea {
   width: 100%;
   padding: 12px 14px;
-  color: #f1f1f7;
-  background: #080911;
-  border: 1px solid #292a39;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   outline: none;
   font-family: inherit;
@@ -341,19 +345,19 @@
 
 .support-field input::placeholder,
 .support-field textarea::placeholder {
-  color: #666779;
+  color: var(--muted);
 }
 
 .support-field input:focus,
 .support-field select:focus,
 .support-field textarea:focus {
-  border-color: #9470ff;
-  box-shadow: 0 0 0 3px rgba(148, 112, 255, 0.08);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .support-field select option {
-  color: #f1f1f7;
-  background: #10111b;
+  color: var(--text);
+  background: var(--surface-card);
 }
 
 .support-form-actions {
@@ -380,23 +384,28 @@
 }
 
 .support-cancel-btn {
-  color: #b5b5c5;
-  background: #191a26;
-  border: 1px solid #303141;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
 }
 
 .support-submit-btn {
-  color: white;
-  background: linear-gradient(135deg, #8055ed, #a05cf5);
-  border: none;
+  color: #ffffff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
 }
 
-.support-submit-btn:hover,
-.support-cancel-btn:hover {
+.support-submit-btn:hover {
+  background: var(--accent-hover);
   transform: translateY(-2px);
 }
 
-/* New ticket button */
+.support-cancel-btn:hover {
+  background: var(--surface-hover);
+  transform: translateY(-2px);
+}
+
+/* NEW TICKET BUTTON */
 
 .support-new-ticket-btn {
   min-height: 36px;
@@ -405,19 +414,23 @@
   justify-content: center;
   gap: 6px;
   padding: 0 12px;
-  color: #c7b5ff;
-  background: rgba(151, 112, 255, 0.10);
-  border: 1px solid rgba(151, 112, 255, 0.20);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  transition: 0.2s ease;
 }
 
-/* =====================================
-   TICKET LIST
-===================================== */
+.support-new-ticket-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+/* TICKET LIST */
 
 .support-ticket-list {
   display: flex;
@@ -430,7 +443,7 @@
   align-items: center;
   gap: 14px;
   padding: 14px 0;
-  border-top: 1px solid #20212e;
+  border-top: 1px solid var(--border);
 }
 
 .support-ticket-icon {
@@ -440,8 +453,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #b8a0ff;
-  background: rgba(151, 112, 255, 0.12);
+  color: var(--accent);
+  background: var(--accent-soft);
   border-radius: 10px;
 }
 
@@ -455,14 +468,14 @@
 
 .support-ticket-info strong {
   overflow: hidden;
-  color: #e9e9f2;
+  color: var(--text);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .support-ticket-info span {
-  color: #818296;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -478,23 +491,21 @@
 }
 
 .support-ticket-status.open {
-  color: #f2bd69;
-  background: rgba(242, 189, 105, 0.10);
+  color: var(--warning);
+  background: var(--warning-soft);
 }
 
 .support-ticket-status.progress {
-  color: #83b8ff;
-  background: rgba(83, 154, 255, 0.10);
+  color: #4388d4;
+  background: rgba(83, 154, 255, 0.12);
 }
 
 .support-ticket-status.resolved {
-  color: #71d9a2;
-  background: rgba(75, 210, 135, 0.10);
+  color: var(--success);
+  background: var(--success-soft);
 }
 
-/* =====================================
-   FAQ
-===================================== */
+/* FAQ */
 
 .support-faq-list {
   display: flex;
@@ -502,7 +513,7 @@
 }
 
 .support-faq-item {
-  border-top: 1px solid #20212e;
+  border-top: 1px solid var(--border);
 }
 
 .support-faq-question {
@@ -513,7 +524,7 @@
   justify-content: space-between;
   gap: 15px;
   padding: 12px 0;
-  color: #e7e7f0;
+  color: var(--text);
   background: transparent;
   border: none;
   text-align: left;
@@ -525,19 +536,22 @@
 
 .support-faq-question svg {
   flex-shrink: 0;
-  color: #ad94f5;
+  color: var(--accent);
+}
+
+.support-faq-question:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .support-faq-answer {
   padding: 0 25px 17px 0;
-  color: #9293a5;
+  color: var(--muted-strong);
   font-size: 12px;
   line-height: 1.8;
 }
 
-/* =====================================
-   CONTACT CARD
-===================================== */
+/* CONTACT CARD */
 
 .support-contact-card {
   display: flex;
@@ -547,11 +561,11 @@
   background:
     radial-gradient(
       circle at 10% 50%,
-      rgba(151, 112, 255, 0.12),
+      var(--accent-soft),
       transparent 50%
     ),
-    #11101b;
-  border: 1px solid #332747;
+    var(--surface-card);
+  border: 1px solid var(--border);
   border-radius: 14px;
 }
 
@@ -562,30 +576,56 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #c4adff;
-  background: rgba(151, 112, 255, 0.15);
+  color: var(--accent);
+  background: var(--accent-soft);
   border-radius: 12px;
 }
 
 .support-contact-card h3 {
   margin: 0 0 6px;
+  color: var(--text);
   font-size: 14px;
 }
 
 .support-contact-card p {
   margin: 0 0 7px;
-  color: #aaa9bc;
+  color: var(--muted-strong);
   font-size: 12px;
 }
 
 .support-contact-card span {
-  color: #a995e9;
+  color: var(--accent);
   font-size: 11px;
 }
 
-/* =====================================
-   RESPONSIVE
-===================================== */
+/* DARK THEME ADJUSTMENTS */
+
+[data-theme="dark"] .support-hero {
+  background:
+    radial-gradient(
+      circle at 80% 20%,
+      rgba(180, 119, 128, 0.14),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 10% 100%,
+      rgba(180, 119, 128, 0.09),
+      transparent 40%
+    ),
+    var(--surface-card);
+}
+
+[data-theme="dark"] .support-contact-card {
+  background:
+    radial-gradient(
+      circle at 10% 50%,
+      rgba(180, 119, 128, 0.12),
+      transparent 50%
+    ),
+    var(--surface-card);
+}
+
+/* RESPONSIVE */
 
 @media (max-width: 850px) {
   .support-quick-grid {
@@ -653,5 +693,168 @@
   .support-contact-card {
     align-items: flex-start;
     padding: 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .support-hero {
+    padding: 19px;
+  }
+
+  .support-card {
+    padding: 15px;
+  }
+
+  .support-quick-card {
+    padding: 14px;
+  }
+
+  .support-ticket-status {
+    margin-left: 0;
+  }
+}
+
+
+
+/* ========================================
+   ARTIST PRO — SUPPORT ENHANCEMENTS
+======================================== */
+
+.support-pro-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding: 20px;
+  background: linear-gradient(
+    120deg,
+    var(--accent-soft),
+    var(--surface-card)
+  );
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.support-pro-icon {
+  width: 45px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.support-pro-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.support-pro-content strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.support-pro-content p {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.support-pro-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  color: var(--accent);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.7px;
+  white-space: nowrap;
+}
+
+/* PRO TICKET FORM NOTE */
+
+.support-pro-form-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 13px 15px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.support-pro-form-note svg {
+  flex-shrink: 0;
+}
+
+/* PRO PAGE REFINEMENTS */
+
+.support-page-pro .support-card {
+  border-radius: 15px;
+}
+
+.support-page-pro .support-heading h1 {
+  letter-spacing: -0.8px;
+}
+
+.support-page-pro .support-hero {
+  border-color: var(--border-strong);
+}
+
+/* ACCESSIBILITY */
+
+.support-primary-btn:focus-visible,
+.support-submit-btn:focus-visible,
+.support-new-ticket-btn:focus-visible,
+.support-cancel-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+  .support-pro-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+
+  .support-pro-content {
+    flex-basis: calc(100% - 65px);
+  }
+
+  .support-pro-badge {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .support-pro-banner {
+    gap: 11px;
+  }
+
+  .support-pro-content {
+    flex-basis: 100%;
+  }
+
+  .support-pro-icon {
+    width: 40px;
+    height: 40px;
   }
 }

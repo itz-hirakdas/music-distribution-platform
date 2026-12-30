@@ -1,10 +1,23 @@
 ﻿
 import "../../../styles/upload-review.css";
+
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../../app/providers/AuthProvider";
+
 import {
-  ArrowLeft, ArrowRight, Upload, Music, Image, CheckCircle,
-  FileAudio, Trash2, Plus, X,
+  ArrowLeft,
+  ArrowRight,
+  Upload,
+  Music,
+  Image,
+  CheckCircle,
+  FileAudio,
+  Trash2,
+  Plus,
+  X,
+  Crown,
+  Sparkles,
 } from "lucide-react";
 
 const initialAlbum = {
@@ -21,7 +34,7 @@ const initialAlbum = {
   compositionOwner: "",
   recordingYear: String(new Date().getFullYear()),
   recordingOwner: "",
-  label: "PulseNote",
+  label: "APD Records",
   originalDate: "",
   preorderDate: "",
   digitalDate: "",
@@ -170,6 +183,9 @@ function CreditTable({
 
 function UploadMusic() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const isArtistPro = user?.role === "artist_pro";
 
   const [step, setStep] = useState(1);
   const [album, setAlbum] = useState(initialAlbum);
@@ -195,6 +211,7 @@ function UploadMusic() {
   const [artworkError, setArtworkError] = useState("");
   const [message, setMessage] = useState("");
   const [artworkPreview, setArtworkPreview] = useState("");
+
   const artworkPreviewUrlRef = useRef("");
 
   const artistRoles = ["Primary Artist", "Featuring", "Remixer"];
@@ -218,7 +235,7 @@ function UploadMusic() {
     }
   };
 
-  // REUSABLE CREDIT FUNCTIONS
+  // CREDIT FUNCTIONS
 
   const addCredit = (setter, primaryRole) => {
     setter((prev) => [
@@ -236,6 +253,7 @@ function UploadMusic() {
       prev.map((person, index) => {
         if (person.id !== id) return person;
         if (index === 0 && field === "role") return person;
+
         return { ...person, [field]: value };
       })
     );
@@ -391,7 +409,6 @@ function UploadMusic() {
     setArtwork(null);
     setArtworkPreview("");
 
-    // Clean up the previous preview URL.
     if (artworkPreviewUrlRef.current) {
       URL.revokeObjectURL(artworkPreviewUrlRef.current);
       artworkPreviewUrlRef.current = "";
@@ -484,7 +501,9 @@ function UploadMusic() {
       }
 
       if (!album.recordingOwner.trim()) {
-        setMessage("Please enter the P Line (Sound Recording Copyright Owner).");
+        setMessage(
+          "Please enter the P Line (Sound Recording Copyright Owner)."
+        );
         return;
       }
 
@@ -550,7 +569,7 @@ function UploadMusic() {
 
   const submitRelease = () => {
     setMessage(
-      "Your release information is ready. Connect Supabase to save and submit it for QC review."
+      "Your release information is ready. Connect the release submission backend to save and submit it for QC review."
     );
   };
 
@@ -563,18 +582,64 @@ function UploadMusic() {
   ];
 
   return (
-    <div className="upload-page">
+    <div className={`upload-page ${isArtistPro ? "upload-page-pro" : ""}`}>
+      {/* PAGE HEADER */}
+
       <div className="upload-heading">
         <button
+          type="button"
           className="upload-back-button"
           onClick={() => navigate("/artist")}
         >
-          <ArrowLeft size={17} /> Dashboard
+          <ArrowLeft size={17} />
+          Dashboard
         </button>
 
-        <h1>Upload New Release</h1>
-        <p>Complete each step to submit your music for distribution.</p>
+        <div className="upload-title-row">
+          <div>
+            <h1>Upload New Release</h1>
+            <p>
+              Complete each step to submit your music for distribution.
+            </p>
+          </div>
+
+          {isArtistPro && (
+            <span className="upload-pro-badge">
+              <Crown size={15} />
+              ARTIST PRO
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* ARTIST PRO BANNER */}
+
+      {isArtistPro && (
+        <div className="upload-pro-banner">
+          <div className="upload-pro-banner-icon">
+            <Sparkles size={22} />
+          </div>
+
+          <div className="upload-pro-banner-content">
+            <span>ARTIST PRO WORKSPACE</span>
+
+            <h2>Priority Release Submission</h2>
+
+            <p>
+              Prepare your release using the Artist Pro workspace.
+              Your submission will still follow APD Records' release
+              review process.
+            </p>
+          </div>
+
+          <div className="upload-pro-banner-label">
+            <Crown size={14} />
+            PRO
+          </div>
+        </div>
+      )}
+
+      {/* WIZARD PROGRESS */}
 
       <div className="wizard-progress">
         {steps.map((name, index) => (
@@ -583,8 +648,13 @@ function UploadMusic() {
             className={`wizard-step ${step >= index + 1 ? "active" : ""}`}
           >
             <div className="wizard-step-number">
-              {step > index + 1 ? <CheckCircle size={18} /> : index + 1}
+              {step > index + 1 ? (
+                <CheckCircle size={18} />
+              ) : (
+                index + 1
+              )}
             </div>
+
             <span>{name}</span>
           </div>
         ))}
@@ -726,7 +796,8 @@ function UploadMusic() {
               className="secondary-button"
               onClick={addPrimaryArtist}
             >
-              <Plus size={17} /> Add Artist
+              <Plus size={17} />
+              Add Artist
             </button>
 
             {/* PUBLISHING INFORMATION */}
@@ -933,16 +1004,20 @@ function UploadMusic() {
             </div>
 
             <p className="upload-hint">
-              Got more than 15 tracks? Contact PulseNote support for assistance.
+              Got more than 15 tracks? Contact APD Records support for
+              assistance.
             </p>
 
             <div className="upload-dropzone">
               <FileAudio size={42} />
+
               <h3>Choose your WAV audio files</h3>
+
               <p>Only high-quality WAV files are accepted.</p>
 
               <label className="primary-button">
                 Browse Computer
+
                 <input
                   type="file"
                   accept=".wav,audio/wav,audio/x-wav"
@@ -965,12 +1040,16 @@ function UploadMusic() {
 
                 <div>
                   <strong>{track.file.name}</strong>
+
                   <p>
                     {(track.file.size / (1024 * 1024)).toFixed(2)} MB
                   </p>
                 </div>
 
-                <button onClick={() => removeTrack(track.id)}>
+                <button
+                  type="button"
+                  onClick={() => removeTrack(track.id)}
+                >
                   <Trash2 size={18} />
                 </button>
               </div>
@@ -989,7 +1068,9 @@ function UploadMusic() {
 
             {tracks.map((track) => (
               <div className="track-metadata-card" key={track.id}>
-                <h3>Track {track.number}: {track.file.name}</h3>
+                <h3>
+                  Track {track.number}: {track.file.name}
+                </h3>
 
                 <div className="upload-form-grid">
                   <Field
@@ -1023,7 +1104,7 @@ function UploadMusic() {
 
                 <div className="upload-form-grid">
                   <Field
-                    label="Writers â€” Composer *"
+                    label="Writers — Composer *"
                     value={track.composer}
                     onChange={(v) => updateTrack(track.id, "composer", v)}
                   />
@@ -1033,6 +1114,7 @@ function UploadMusic() {
                     value={track.lyrics}
                     onChange={(v) => {
                       updateTrack(track.id, "lyrics", v);
+
                       if (v === "No") {
                         updateTrack(track.id, "lyricist", "");
                       }
@@ -1041,7 +1123,7 @@ function UploadMusic() {
                   />
 
                   <Field
-                    label="Artist Name â€” Lyricist"
+                    label="Artist Name — Lyricist"
                     value={track.lyricist}
                     disabled={track.lyrics === "No"}
                     onChange={(v) => updateTrack(track.id, "lyricist", v)}
@@ -1120,11 +1202,14 @@ function UploadMusic() {
 
             <div className="upload-dropzone">
               <Image size={42} />
+
               <h3>Upload Release Artwork</h3>
+
               <p>Artwork must be square and retail-ready.</p>
 
               <label className="primary-button">
                 Browse Artwork
+
                 <input
                   type="file"
                   accept="image/*"
@@ -1143,7 +1228,7 @@ function UploadMusic() {
 
                 <div>
                   <strong>{artwork.name}</strong>
-                  <p>3000 Ã— 3000 px artwork selected</p>
+                  <p>3000 × 3000 px artwork selected</p>
                 </div>
               </div>
             )}
@@ -1156,7 +1241,7 @@ function UploadMusic() {
               <h3>Artwork Style Guidelines</h3>
 
               <ul>
-                <li>3000 Ã— 3000 pixels.</li>
+                <li>3000 × 3000 pixels.</li>
                 <li>Professional-quality, product-relevant images.</li>
                 <li>Less than 25 MB.</li>
                 <li>RGB colour space.</li>
@@ -1237,8 +1322,6 @@ function UploadMusic() {
 
               return (
                 <>
-                  {/* RELEASE INFORMATION */}
-
                   <div className="review-card">
                     <h3>Release Information</h3>
 
@@ -1264,8 +1347,6 @@ function UploadMusic() {
                       />
                     </div>
                   </div>
-
-                  {/* ARTIST & CREDITS */}
 
                   <div className="review-card">
                     <h3>Artist & Credits</h3>
@@ -1298,8 +1379,6 @@ function UploadMusic() {
                     </div>
                   </div>
 
-                  {/* RELEASE SCHEDULE */}
-
                   <div className="review-card">
                     <h3>Release Schedule</h3>
 
@@ -1319,8 +1398,6 @@ function UploadMusic() {
                     </div>
                   </div>
 
-                  {/* TRACK INFORMATION */}
-
                   <div className="review-card">
                     <h3>Track Information ({tracks.length})</h3>
 
@@ -1338,13 +1415,11 @@ function UploadMusic() {
                         <ReviewRow
                           key={track.id}
                           label={`Track ${track.number}`}
-                          value={`${track.title || "Untitled"} â€” ${track.file.name}`}
+                          value={`${track.title || "Untitled"} — ${track.file.name}`}
                         />
                       ))}
                     </div>
                   </div>
-
-                  {/* RELEASE ARTWORK */}
 
                   <div className="review-card">
                     <h3>Release Artwork</h3>
@@ -1366,8 +1441,6 @@ function UploadMusic() {
                     )}
                   </div>
 
-                  {/* ADDITIONAL RELEASE DETAILS */}
-
                   <div className="review-card">
                     <h3>Additional Details</h3>
 
@@ -1387,50 +1460,80 @@ function UploadMusic() {
               );
             })()}
 
+            {isArtistPro && (
+              <div className="upload-pro-review-note">
+                <Crown size={18} />
+
+                <div>
+                  <strong>Artist Pro submission</strong>
+
+                  <p>
+                    This release is being prepared through the Artist Pro
+                    workspace. Priority processing must be confirmed by
+                    APD Records after backend integration.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <p className="upload-hint">
               Please review all information before submitting your release.
-              After the backend is connected, submission will send the release
-              to the PulseNote QC review process.
+              Submission currently requires backend integration to save the
+              release and send it for QC review.
             </p>
           </>
         )}
 
-        {message && <p className="upload-message">{message}</p>}
+        {/* MESSAGES */}
+
+        {message && (
+          <p className="upload-message">{message}</p>
+        )}
+
+        {/* NAVIGATION BUTTONS */}
 
         <div className="upload-submit-section">
           {step > 1 && (
             <button
+              type="button"
               className="secondary-button"
               onClick={previousStep}
             >
-              <ArrowLeft size={17} /> Back
+              <ArrowLeft size={17} />
+              Back
             </button>
           )}
 
           {step < 4 && (
             <button
+              type="button"
               className="primary-button"
               onClick={nextStep}
             >
-              Next Step <ArrowRight size={17} />
+              Next Step
+              <ArrowRight size={17} />
             </button>
           )}
 
           {step === 4 && (
             <button
+              type="button"
               className="primary-button"
               onClick={nextStep}
             >
-              Review Release <ArrowRight size={17} />
+              Review Release
+              <ArrowRight size={17} />
             </button>
           )}
 
           {step === 5 && (
             <button
+              type="button"
               className="primary-button"
               onClick={submitRelease}
             >
-              <CheckCircle size={17} /> Submit for QC Review
+              <CheckCircle size={17} />
+              Submit for QC Review
             </button>
           )}
         </div>
@@ -1440,4 +1543,3 @@ function UploadMusic() {
 }
 
 export default UploadMusic;
-

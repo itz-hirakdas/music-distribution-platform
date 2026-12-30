@@ -1,93 +1,134 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  LockKeyhole,
-  Mail,
-  Music2,
-} from "lucide-react";
+import { ArrowLeft, Mail, CheckCircle2 } from "lucide-react";
+import api from "../../../services/api";
+import Snowfall from "../../../components/Snowfall";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    setMessage(
-      "Password recovery will be available after backend integration."
-    );
+    setLoading(true);
+    setMessage("");
+    setMessageType("");
+
+    try {
+      const response = await api.post("/auth/forgot-password", {
+        email: email.trim().toLowerCase(),
+      });
+
+      setMessage(
+        response.data?.message ||
+          "If an account exists with this email, you will receive password recovery instructions."
+      );
+      setMessageType("success");
+    } catch (error) {
+      setMessage(
+        error.response?.data?.message ||
+          "Unable to process your request. Please try again."
+      );
+      setMessageType("error");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-glow auth-glow-one" />
-      <div className="auth-glow auth-glow-two" />
+    <main className="simple-auth-page">
+      <Snowfall />
 
-      <nav className="auth-nav">
-        <Link to="/login" className="auth-brand">
-          <span className="brand-icon"><Music2 size={22} /></span>
-          <span>YOUR <span>BRAND</span></span>
+      <div className="simple-auth-card">
+        <Link to="/login" className="simple-auth-brand">
+          APD <span>RECORDS</span>
         </Link>
 
-        <Link to="/login" className="auth-nav-link">
-          Back to login
-        </Link>
-      </nav>
-
-      <section className="auth-main forgot-main">
-        <div className="auth-form-side">
-          <div className="auth-card forgot-card">
-            <div className="auth-card-icon">
-              <LockKeyhole size={21} />
-            </div>
-
-            <div className="auth-eyebrow">ACCOUNT RECOVERY</div>
-            <h2>Forgot your password?</h2>
-
-            <p className="auth-subtitle">
-              Enter your email address. Password recovery will be
-              connected when the backend is ready.
-            </p>
-
-            <form onSubmit={handleSubmit} className="auth-form">
-              <label htmlFor="forgot-email">Email address</label>
-
-              <div className="auth-input-wrap">
-                <Mail size={18} />
-                <input
-                  id="forgot-email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  required
-                />
-              </div>
-
-              {message && (
-                <div className="auth-notice">{message}</div>
-              )}
-
-              <button className="auth-submit" type="submit">
-                Continue <ArrowRight size={18} />
-              </button>
-            </form>
-
-            <Link to="/login" className="auth-back-link">
-              <ArrowLeft size={16} />
-              Back to sign in
-            </Link>
-          </div>
+        <div className="simple-auth-heading">
+          <h1>Forgot your password?</h1>
+          <p>
+            Enter your registered email address. If an account exists, we'll
+            send you instructions to reset your password.
+          </p>
         </div>
-      </section>
 
-      <footer className="auth-footer">
-        <span>© {new Date().getFullYear()} YOUR BRAND</span>
-        <span>MADE FOR THE MUSIC YOU MAKE.</span>
+        <form onSubmit={handleSubmit} className="simple-auth-form">
+          <div className="simple-auth-field">
+            <label htmlFor="forgot-email">Email address</label>
+
+            <div className="simple-auth-input">
+              <Mail size={18} />
+
+              <input
+                id="forgot-email"
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setMessage("");
+                  setMessageType("");
+                }}
+                autoComplete="email"
+                maxLength={254}
+                required
+              />
+            </div>
+          </div>
+
+          {message && (
+            <div
+              className={
+                messageType === "success"
+                  ? "simple-auth-success"
+                  : "simple-auth-error"
+              }
+              role="status"
+            >
+              {messageType === "success" && (
+                <CheckCircle2
+                  size={17}
+                  style={{
+                    display: "inline",
+                    verticalAlign: "middle",
+                    marginRight: "7px",
+                  }}
+                />
+              )}
+              {message}
+            </div>
+          )}
+
+          <button
+            className="simple-auth-submit"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? "Sending..." : "Send recovery instructions"}
+          </button>
+        </form>
+
+        <p className="simple-auth-switch">
+          <Link to="/login">
+            <ArrowLeft
+              size={14}
+              style={{
+                display: "inline",
+                verticalAlign: "middle",
+                marginRight: "5px",
+              }}
+            />
+            Back to sign in
+          </Link>
+        </p>
+      </div>
+
+      <footer className="simple-auth-footer">
+        © {new Date().getFullYear()} APD Records. All rights reserved.
       </footer>
     </main>
   );

@@ -6,14 +6,19 @@ import {
   BarChart3,
   CalendarDays,
   ChevronDown,
+  Crown,
   Disc3,
   Globe2,
   Headphones,
   Music2,
   Play,
+  Sparkles,
+  Target,
+  TrendingUp,
   Users,
 } from "lucide-react";
 
+import { useAuth } from "../../../app/providers/AuthProvider";
 import { releases } from "../../releases/data/releases";
 
 const demoAnalytics = {
@@ -122,6 +127,9 @@ function formatNumber(number) {
 }
 
 function Analytics() {
+  const { user } = useAuth();
+  const isArtistPro = user?.role === "artist_pro";
+
   const [selectedRelease, setSelectedRelease] = useState("all");
   const [dateRange, setDateRange] = useState("30 days");
   const [selectedPlatform, setSelectedPlatform] = useState("All Platforms");
@@ -163,7 +171,9 @@ function Analytics() {
   const visiblePlatforms =
     selectedPlatform === "All Platforms"
       ? platformData
-      : platformData.filter((platform) => platform.name === selectedPlatform);
+      : platformData.filter(
+          (platform) => platform.name === selectedPlatform
+        );
 
   const selectedReleaseInfo =
     selectedRelease === "all"
@@ -185,7 +195,7 @@ function Analytics() {
             releaseTitle: release.title,
           }));
         })
-      : currentAnalytics.tracks.map((track) => ({
+      : (currentAnalytics.tracks || []).map((track) => ({
           ...track,
           releaseTitle: selectedReleaseInfo?.title || "",
         }));
@@ -194,13 +204,30 @@ function Analytics() {
     .sort((a, b) => b.streams - a.streams)
     .slice(0, 5);
 
+  const topPlatform = [...platformData].sort(
+    (a, b) => b.streams - a.streams
+  )[0];
+
+  const averageStreamsPerListener =
+    currentAnalytics.listeners > 0
+      ? currentAnalytics.streams / currentAnalytics.listeners
+      : 0;
+
+  const topTrack = sortedTracks[0];
+
   return (
-    <div className="analytics-page">
+    <div className={`analytics-page ${isArtistPro ? "analytics-pro" : ""}`}>
       <div className="analytics-header">
         <div>
-          <span className="analytics-eyebrow">PULSENOTE INSIGHTS</span>
+          <span className="analytics-eyebrow">
+            APD RECORDS INSIGHTS
+          </span>
+
           <h1>Analytics</h1>
-          <p>Understand how your music is performing across platforms.</p>
+
+          <p>
+            Understand how your music is performing across platforms.
+          </p>
         </div>
 
         <div className="analytics-demo-label">
@@ -212,22 +239,26 @@ function Analytics() {
       <div className="analytics-toolbar">
         <div className="analytics-release-select">
           <Disc3 size={17} />
+
           <select
             value={selectedRelease}
             onChange={(e) => setSelectedRelease(e.target.value)}
           >
             <option value="all">All Releases</option>
+
             {releases.map((release) => (
               <option key={release.id} value={release.id}>
                 {release.title}
               </option>
             ))}
           </select>
+
           <ChevronDown size={15} />
         </div>
 
         <div className="analytics-date-select">
           <CalendarDays size={16} />
+
           <select
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value)}
@@ -237,9 +268,32 @@ function Analytics() {
             <option>90 days</option>
             <option>12 months</option>
           </select>
+
           <ChevronDown size={15} />
         </div>
       </div>
+
+      {isArtistPro && (
+        <section className="analytics-pro-banner">
+          <div className="analytics-pro-banner-icon">
+            <Crown size={22} />
+          </div>
+
+          <div className="analytics-pro-banner-content">
+            <span>ARTIST PRO WORKSPACE</span>
+            <h2>Go beyond the numbers.</h2>
+            <p>
+              Explore additional performance indicators and discover
+              how your music is performing across platforms.
+            </p>
+          </div>
+
+          <div className="analytics-pro-banner-badge">
+            <Sparkles size={14} />
+            PRO
+          </div>
+        </section>
+      )}
 
       {selectedReleaseInfo && (
         <div className="analytics-selected-release">
@@ -253,6 +307,7 @@ function Analytics() {
               <Disc3 size={30} />
             )}
           </div>
+
           <div>
             <span>RELEASE ANALYTICS</span>
             <h2>{selectedReleaseInfo.title}</h2>
@@ -260,6 +315,7 @@ function Analytics() {
               {selectedReleaseInfo.artist} · {selectedReleaseInfo.type}
             </p>
           </div>
+
           <div className="analytics-release-status">
             {selectedReleaseInfo.status}
           </div>
@@ -274,7 +330,9 @@ function Analytics() {
               <Play size={18} />
             </div>
           </div>
+
           <h2>{formatNumber(currentAnalytics.streams)}</h2>
+
           <div className="analytics-stat-footer">
             <ArrowUpRight size={14} />
             <span>Demo performance data</span>
@@ -288,7 +346,9 @@ function Analytics() {
               <Users size={18} />
             </div>
           </div>
+
           <h2>{formatNumber(currentAnalytics.listeners)}</h2>
+
           <div className="analytics-stat-footer neutral">
             <Users size={14} />
             <span>Unique listeners</span>
@@ -302,7 +362,9 @@ function Analytics() {
               <BarChart3 size={18} />
             </div>
           </div>
+
           <h2>₹{currentAnalytics.revenue.toFixed(2)}</h2>
+
           <div className="analytics-stat-footer neutral">
             <Activity size={14} />
             <span>Illustrative estimate</span>
@@ -316,9 +378,11 @@ function Analytics() {
               <Globe2 size={18} />
             </div>
           </div>
+
           <h2>
             {platformData.filter((platform) => platform.streams > 0).length}
           </h2>
+
           <div className="analytics-stat-footer neutral">
             <Disc3 size={14} />
             <span>Platforms with streams</span>
@@ -326,12 +390,113 @@ function Analytics() {
         </div>
       </div>
 
+      {isArtistPro && (
+        <section className="analytics-panel analytics-advanced-panel">
+          <div className="analytics-panel-header">
+            <div>
+              <span className="analytics-pro-section-label">
+                <Crown size={13} />
+                ARTIST PRO
+              </span>
+
+              <h2>Advanced Insights</h2>
+
+              <p>
+                Additional indicators calculated from the current demo data.
+              </p>
+            </div>
+
+            <div className="analytics-pro-mini-badge">PRO INSIGHTS</div>
+          </div>
+
+          <div className="analytics-insights-grid">
+            <div className="analytics-insight-card">
+              <div className="analytics-insight-heading">
+                <span>Streams per Listener</span>
+                <div className="analytics-insight-icon">
+                  <Headphones size={18} />
+                </div>
+              </div>
+
+              <h3>{averageStreamsPerListener.toFixed(2)}</h3>
+
+              <p>
+                Average streams for each unique listener in this dataset.
+              </p>
+            </div>
+
+            <div className="analytics-insight-card">
+              <div className="analytics-insight-heading">
+                <span>Leading Platform</span>
+                <div className="analytics-insight-icon">
+                  <Globe2 size={18} />
+                </div>
+              </div>
+
+              <h3>{topPlatform?.name || "—"}</h3>
+
+              <p>
+                {topPlatform
+                  ? `${formatNumber(topPlatform.streams)} streams · ${topPlatform.percentage.toFixed(1)}% share`
+                  : "No platform data available."}
+              </p>
+            </div>
+
+            <div className="analytics-insight-card">
+              <div className="analytics-insight-heading">
+                <span>Top Performing Track</span>
+                <div className="analytics-insight-icon">
+                  <Music2 size={18} />
+                </div>
+              </div>
+
+              <h3 className="analytics-insight-track-title">
+                {topTrack?.title || "—"}
+              </h3>
+
+              <p>
+                {topTrack
+                  ? `${formatNumber(topTrack.streams)} streams`
+                  : "No track data available."}
+              </p>
+            </div>
+
+            <div className="analytics-insight-card">
+              <div className="analytics-insight-heading">
+                <span>Platform Coverage</span>
+                <div className="analytics-insight-icon">
+                  <Target size={18} />
+                </div>
+              </div>
+
+              <h3>
+                {platformData.filter((platform) => platform.streams > 0).length}
+                /4
+              </h3>
+
+              <p>
+                Platforms with recorded streams in this demo dataset.
+              </p>
+            </div>
+          </div>
+
+          <div className="analytics-insight-note">
+            <Sparkles size={16} />
+            <span>
+              These are calculated demo indicators, not verified audience
+              growth, retention, or real-time platform metrics.
+            </span>
+          </div>
+        </section>
+      )}
+
       <section className="analytics-panel">
         <div className="analytics-panel-header">
           <div>
             <h2>Streaming Performance</h2>
             <p>Illustrative stream activity over time.</p>
           </div>
+
           <span className="analytics-chart-period">{dateRange}</span>
         </div>
 
@@ -385,17 +550,21 @@ function Analytics() {
         </div>
 
         <div className="analytics-platform-filter">
-          {["All Platforms", "Spotify", "Apple Music", "YouTube Music", "Other"].map(
-            (platform) => (
-              <button
-                key={platform}
-                className={selectedPlatform === platform ? "active" : ""}
-                onClick={() => setSelectedPlatform(platform)}
-              >
-                {platform}
-              </button>
-            )
-          )}
+          {[
+            "All Platforms",
+            "Spotify",
+            "Apple Music",
+            "YouTube Music",
+            "Other",
+          ].map((platform) => (
+            <button
+              key={platform}
+              className={selectedPlatform === platform ? "active" : ""}
+              onClick={() => setSelectedPlatform(platform)}
+            >
+              {platform}
+            </button>
+          ))}
         </div>
 
         <div className="analytics-platform-list">
@@ -411,6 +580,7 @@ function Analytics() {
                   >
                     <Icon size={19} />
                   </div>
+
                   <div>
                     <strong>{platform.name}</strong>
                     <span>{platform.percentage.toFixed(1)}% of streams</span>
@@ -457,13 +627,16 @@ function Analytics() {
                 <div className="analytics-track-rank">
                   {String(index + 1).padStart(2, "0")}
                 </div>
+
                 <div className="analytics-track-icon">
                   <Music2 size={18} />
                 </div>
+
                 <div className="analytics-track-info">
                   <strong>{track.title}</strong>
                   <span>{track.releaseTitle}</span>
                 </div>
+
                 <div className="analytics-track-streams">
                   <strong>{formatNumber(track.streams)}</strong>
                   <span>Streams</span>
@@ -480,11 +653,23 @@ function Analytics() {
         )}
       </section>
 
+      {isArtistPro && (
+        <div className="analytics-pro-footer">
+          <TrendingUp size={16} />
+          <span>
+            Artist Pro advanced reporting is currently using illustrative
+            data. Verified partner reporting will replace these values
+            when the reporting integration is implemented.
+          </span>
+        </div>
+      )}
+
       <div className="analytics-disclaimer">
         <Activity size={15} />
+
         <p>
           Demo analytics only. Actual streams, listeners, platform reports
-          and revenue will be displayed after connecting PulseNote to
+          and revenue will be displayed after connecting APD Records to
           verified distribution partner reports.
         </p>
       </div>

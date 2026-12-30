@@ -1,17 +1,20 @@
-
+﻿
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
-  Music2,
   UserRound,
 } from "lucide-react";
+import api from "../../../services/api";
+import Snowfall from "../../../components/Snowfall";
 
 export default function Signup() {
+  const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -19,11 +22,20 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [message, setMessage] = useState("");
 
-  function handleSubmit(event) {
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (name.trim().length < 2) {
+      setMessage("Please enter your full name.");
+      return;
+    }
 
     if (password.length < 8) {
       setMessage("Password must contain at least 8 characters.");
@@ -35,186 +47,217 @@ export default function Signup() {
       return;
     }
 
-    setMessage(
-      "Your form looks good! Account creation will be connected to the backend later."
-    );
+    try {
+      setLoading(true);
+
+      await api.post("/auth/register", {
+        name: name.trim(),
+        email: normalizedEmail,
+        password,
+        confirmPassword,
+      });
+
+      navigate(
+        `/verify-email?email=${encodeURIComponent(normalizedEmail)}`,
+        { replace: true }
+      );
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.message || error.message || "";
+
+      if (
+        errorMessage.includes(
+          "account was created, but the verification email could not be sent"
+        )
+      ) {
+        navigate(
+          `/verify-email?email=${encodeURIComponent(normalizedEmail)}`,
+          { replace: true }
+        );
+        return;
+      }
+
+      setMessage(
+        errorMessage || "Account creation failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-glow auth-glow-one" />
-      <div className="auth-glow auth-glow-two" />
+    <main className="simple-auth-page">
+      <Snowfall />
 
-      <nav className="auth-nav">
-        <Link to="/login" className="auth-brand">
-          <span className="brand-icon"><Music2 size={22} /></span>
-          <span>YOUR <span>BRAND</span></span>
+      <div className="simple-auth-card">
+        <Link to="/login" className="simple-auth-brand">
+          APD <span>RECORDS</span>
         </Link>
 
-        <div className="auth-nav-right">
-          <span>Already a member?</span>
-          <Link to="/login" className="auth-nav-link">Sign in</Link>
-        </div>
-      </nav>
-
-      <section className="auth-main signup-main">
-        <div className="auth-visual">
-          <div className="visual-tag">✦ START SOMETHING BIG</div>
-
-          <h1>
-            Make your music
-            <br />
-            go <span>further.</span>
-          </h1>
-
+        <div className="simple-auth-heading">
+          <h1>Create your account</h1>
           <p>
-            Your sound deserves an audience. Create your artist account
-            and take the first step toward your next release.
+            Start your artist journey with APD Records.
           </p>
-
-          <div className="signup-benefits">
-            <div>
-              <span>01</span>
-              <div>
-                <strong>Your music, everywhere</strong>
-                <small>Prepare your releases for the world.</small>
-              </div>
-            </div>
-
-            <div>
-              <span>02</span>
-              <div>
-                <strong>Your career, in control</strong>
-                <small>Keep your artist journey organized.</small>
-              </div>
-            </div>
-
-            <div>
-              <span>03</span>
-              <div>
-                <strong>Your growth, tracked</strong>
-                <small>Follow your performance and progress.</small>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <div className="auth-form-side">
-          <div className="auth-card signup-card">
-            <div className="auth-card-icon">
-              <UserRound size={21} />
+        <form onSubmit={handleSubmit} className="simple-auth-form">
+          <div className="simple-auth-field">
+            <label htmlFor="signup-name">Full name</label>
+
+            <div className="simple-auth-input">
+              <UserRound size={18} />
+
+              <input
+                id="signup-name"
+                type="text"
+                placeholder="Enter your full name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setMessage("");
+                }}
+                autoComplete="name"
+                minLength={2}
+                maxLength={80}
+                required
+              />
             </div>
+          </div>
 
-            <div className="auth-eyebrow">CREATE YOUR ACCOUNT</div>
-            <h2>Create your account</h2>
-            <p className="auth-subtitle">
-              Let's get your artist journey started.
-            </p>
+          <div className="simple-auth-field">
+            <label htmlFor="signup-email">Email address</label>
 
-            <form onSubmit={handleSubmit} className="auth-form">
-              <label htmlFor="signup-name">Full name</label>
+            <div className="simple-auth-input">
+              <Mail size={18} />
 
-              <div className="auth-input-wrap">
-                <UserRound size={18} />
-                <input
-                  id="signup-name"
-                  type="text"
-                  placeholder="Your full name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoComplete="name"
-                  required
-                />
-              </div>
+              <input
+                id="signup-email"
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setMessage("");
+                }}
+                autoComplete="email"
+                required
+              />
+            </div>
+          </div>
 
-              <label htmlFor="signup-email">Email address</label>
+          <div className="simple-auth-field">
+            <label htmlFor="signup-password">Password</label>
 
-              <div className="auth-input-wrap">
-                <Mail size={18} />
-                <input
-                  id="signup-email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  required
-                />
-              </div>
+            <div className="simple-auth-input">
+              <LockKeyhole size={18} />
 
-              <label htmlFor="signup-password">Password</label>
+              <input
+                id="signup-password"
+                type={showPassword ? "text" : "password"}
+                placeholder="At least 8 characters"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  setMessage("");
+                }}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
 
-              <div className="auth-input-wrap">
-                <LockKeyhole size={18} />
-                <input
-                  id="signup-password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="At least 8 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
-
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-
-              <label htmlFor="signup-confirm">Confirm password</label>
-
-              <div className="auth-input-wrap">
-                <LockKeyhole size={18} />
-                <input
-                  id="signup-confirm"
-                  type={showConfirm ? "text" : "password"}
-                  placeholder="Enter your password again"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                />
-
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  aria-label={showConfirm ? "Hide password" : "Show password"}
-                >
-                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-
-              {message && (
-                <div className="auth-notice">{message}</div>
-              )}
-
-              <button className="auth-submit" type="submit">
-                Create account <ArrowRight size={18} />
+              <button
+                type="button"
+                className="simple-auth-toggle"
+                onClick={() => setShowPassword((previous) => !previous)}
+                aria-label={
+                  showPassword ? "Hide password" : "Show password"
+                }
+              >
+                {showPassword ? (
+                  <EyeOff size={18} />
+                ) : (
+                  <Eye size={18} />
+                )}
               </button>
-            </form>
-
-            <p className="auth-switch signup-switch">
-              Already have an account? <Link to="/login">Sign in</Link>
-            </p>
-
-            <div className="auth-secure">
-              <LockKeyhole size={13} />
-              Your details stay private.
             </div>
           </div>
-        </div>
-      </section>
 
-      <footer className="auth-footer">
-        <span>© {new Date().getFullYear()} YOUR BRAND</span>
-        <span>MADE FOR THE MUSIC YOU MAKE.</span>
+          <div className="simple-auth-field">
+            <label htmlFor="signup-confirm">Confirm password</label>
+
+            <div className="simple-auth-input">
+              <LockKeyhole size={18} />
+
+              <input
+                id="signup-confirm"
+                type={showConfirm ? "text" : "password"}
+                placeholder="Enter your password again"
+                value={confirmPassword}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                  setMessage("");
+                }}
+                autoComplete="new-password"
+                required
+              />
+
+              <button
+                type="button"
+                className="simple-auth-toggle"
+                onClick={() => setShowConfirm((previous) => !previous)}
+                aria-label={
+                  showConfirm ? "Hide password" : "Show password"
+                }
+              >
+                {showConfirm ? (
+                  <EyeOff size={18} />
+                ) : (
+                  <Eye size={18} />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {message && (
+            <div className="simple-auth-error" role="alert">
+              {message}
+            </div>
+          )}
+
+          <button
+            className="simple-auth-submit"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? "Creating account..." : "Create account"}
+
+            {!loading && (
+              <ArrowRight
+                size={17}
+                style={{
+                  display: "inline",
+                  verticalAlign: "middle",
+                  marginLeft: "7px",
+                }}
+              />
+            )}
+          </button>
+        </form>
+
+        <p className="simple-auth-switch">
+          Already have an account?{" "}
+          <Link to="/login">Sign in</Link>
+        </p>
+
+        <div className="auth-secure">
+          <LockKeyhole size={13} />
+          Your details stay private.
+        </div>
+      </div>
+
+      <footer className="simple-auth-footer">
+        © {new Date().getFullYear()} APD Records. All rights reserved.
       </footer>
     </main>
   );

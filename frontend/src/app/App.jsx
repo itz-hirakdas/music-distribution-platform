@@ -1,5 +1,6 @@
-
-import { Routes, Route, Navigate } from "react-router-dom";
+﻿
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "./providers/AuthProvider";
 
 import DashboardLayout from "../layouts/DashboardLayout";
 
@@ -7,23 +8,17 @@ import DashboardLayout from "../layouts/DashboardLayout";
 import Login from "../features/auth/pages/Login";
 import Signup from "../features/auth/pages/Signup";
 import ForgotPassword from "../features/auth/pages/ForgotPassword";
+import ResetPassword from "../features/auth/pages/ResetPassword";
+import VerifyEmail from "../features/auth/pages/VerifyEmail";
 
-// Dashboard
+// Dashboard pages
 import ArtistDashboard from "../features/dashboard/pages/ArtistDashboard";
-
-// Uploads
 import UploadMusic from "../features/uploads/pages/UploadMusic";
-
-// Releases
 import MyReleases from "../features/releases/pages/MyReleases";
 import ReleaseDetails from "../features/releases/pages/ReleaseDetails";
 import UpdateRelease from "../features/releases/pages/UpdateRelease";
-
-// Analytics and earnings
 import Analytics from "../features/analytics/pages/Analytics";
 import Earnings from "../features/earnings/pages/Earnings";
-
-// Account
 import Profile from "../features/profile/pages/Profile";
 import Settings from "../features/settings/pages/Settings";
 import Support from "../features/support/pages/Support";
@@ -45,32 +40,26 @@ import "../styles/settings.css";
 import "../styles/support.css";
 import "../styles/auth.css";
 
-function DashboardRoutes() {
+function ProtectedRoute() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <p>Checking your account...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <DashboardLayout>
-      <Routes>
-        <Route path="/" element={<Navigate to="/artist" replace />} />
-
-        <Route path="/artist" element={<ArtistDashboard />} />
-        <Route path="/artist/earnings" element={<Earnings />} />
-        <Route path="/artist/upload" element={<UploadMusic />} />
-        <Route path="/artist/analytics" element={<Analytics />} />
-        <Route path="/artist/profile" element={<Profile />} />
-        <Route path="/artist/settings" element={<Settings />} />
-        <Route path="/artist/support" element={<Support />} />
-
-        <Route path="/artist/releases" element={<MyReleases />} />
-        <Route
-          path="/artist/releases/:id"
-          element={<ReleaseDetails />}
-        />
-        <Route
-          path="/artist/releases/:id/edit"
-          element={<UpdateRelease />}
-        />
-
-        <Route path="*" element={<Navigate to="/artist" replace />} />
-      </Routes>
+      <Outlet />
     </DashboardLayout>
   );
 }
@@ -78,13 +67,29 @@ function DashboardRoutes() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
-
+      {/* Public authentication */}
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
 
-      <Route path="/*" element={<DashboardRoutes />} />
+      {/* Protected dashboard */}
+      <Route path="/artist" element={<ProtectedRoute />}>
+        <Route index element={<ArtistDashboard />} />
+        <Route path="releases" element={<MyReleases />} />
+        <Route path="releases/:id" element={<ReleaseDetails />} />
+        <Route path="releases/:id/edit" element={<UpdateRelease />} />
+        <Route path="upload" element={<UploadMusic />} />
+        <Route path="analytics" element={<Analytics />} />
+        <Route path="earnings" element={<Earnings />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="support" element={<Support />} />
+      </Route>
+
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }

@@ -1,6 +1,6 @@
 
 /* =========================================
-   PULSENOTE - UPDATE RELEASE PAGE
+   APD RECORDS - UPDATE RELEASE PAGE
 ========================================= */
 
 .update-release-page {
@@ -8,7 +8,7 @@
   max-width: 1250px;
   margin: 0 auto;
   padding: 28px 30px 45px;
-  color: #ececf5;
+  color: var(--text);
 }
 
 /* HEADER */
@@ -23,10 +23,10 @@
   gap: 9px;
   padding: 9px 13px;
   margin-bottom: 25px;
-  border: 1px solid #292936;
+  border: 1px solid var(--border);
   border-radius: 9px;
-  background: #101018;
-  color: #aaaabb;
+  background: var(--surface-card);
+  color: var(--muted-strong);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -34,9 +34,9 @@
 }
 
 .update-back-btn:hover {
-  color: #c3a5ff;
-  border-color: #8660d9;
-  background: #171321;
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .update-header-content {
@@ -49,7 +49,7 @@
 .update-eyebrow {
   display: inline-block;
   margin-bottom: 9px;
-  color: #a88aff;
+  color: var(--accent);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -57,7 +57,7 @@
 
 .update-header-content h1 {
   margin: 0;
-  color: #f5f3ff;
+  color: var(--text);
   font-size: 30px;
   font-weight: 800;
   letter-spacing: -1px;
@@ -65,7 +65,7 @@
 
 .update-header-content p {
   margin: 9px 0 0;
-  color: #858598;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -79,10 +79,10 @@
 
 .update-card {
   padding: 25px;
-  border: 1px solid #252533;
+  border: 1px solid var(--border);
   border-radius: 15px;
-  background: linear-gradient(145deg, #11111b, #0b0b12);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
 }
 
 /* SECTION HEADING */
@@ -93,7 +93,7 @@
   gap: 14px;
   padding-bottom: 21px;
   margin-bottom: 23px;
-  border-bottom: 1px solid #242431;
+  border-bottom: 1px solid var(--border);
 }
 
 .update-section-icon {
@@ -103,22 +103,22 @@
   width: 42px;
   height: 42px;
   flex-shrink: 0;
-  border: 1px solid rgba(158, 119, 255, 0.22);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: rgba(137, 91, 235, 0.12);
-  color: #b99aff;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .update-section-heading h2 {
   margin: 0;
-  color: #eeeeF8;
+  color: var(--text);
   font-size: 15px;
   font-weight: 750;
 }
 
 .update-section-heading p {
   margin: 5px 0 0;
-  color: #77778c;
+  color: var(--muted);
   font-size: 11px;
 }
 
@@ -138,7 +138,7 @@
 }
 
 .update-field label {
-  color: #bcbccd;
+  color: var(--muted-strong);
   font-size: 11px;
   font-weight: 650;
 }
@@ -149,23 +149,23 @@
   height: 45px;
   padding: 0 13px;
   outline: none;
-  border: 1px solid #303040;
+  border: 1px solid var(--border-strong);
   border-radius: 9px;
-  background: #090910;
-  color: #eeeeF8;
+  background: var(--surface-soft);
+  color: var(--text);
   font-family: inherit;
   font-size: 12px;
   transition: 0.2s ease;
 }
 
 .update-field input::placeholder {
-  color: #626274;
+  color: var(--muted);
 }
 
 .update-field input:focus,
 .update-field select:focus {
-  border-color: #9169e8;
-  box-shadow: 0 0 0 3px rgba(145, 105, 232, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .update-field select {
@@ -173,6 +173,10 @@
 }
 
 .update-field input[type="date"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] .update-field input[type="date"] {
   color-scheme: dark;
 }
 
@@ -192,9 +196,9 @@
   height: 165px;
   flex-shrink: 0;
   overflow: hidden;
-  border: 1px dashed #55506c;
+  border: 1px dashed var(--border-strong);
   border-radius: 13px;
-  background: #090910;
+  background: var(--surface-soft);
 }
 
 .update-artwork-preview img {
@@ -208,19 +212,19 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  color: #74718b;
+  color: var(--muted);
   font-size: 11px;
 }
 
 .update-artwork-controls h3 {
   margin: 0;
-  color: #e9e7f5;
+  color: var(--text);
   font-size: 14px;
 }
 
 .update-artwork-controls p {
   margin: 8px 0 17px;
-  color: #858598;
+  color: var(--muted);
   font-size: 11px;
 }
 
@@ -229,10 +233,10 @@
   align-items: center;
   gap: 9px;
   padding: 11px 15px;
-  border: 1px solid #7554c3;
+  border: 1px solid var(--border-strong);
   border-radius: 9px;
-  background: rgba(137, 91, 235, 0.12);
-  color: #c6aaff;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -240,14 +244,15 @@
 }
 
 .update-artwork-upload:hover {
-  background: rgba(137, 91, 235, 0.23);
-  border-color: #a17be9;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
 
 .update-artwork-note {
   display: block;
   margin-top: 13px;
-  color: #69697d;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -270,26 +275,29 @@
 }
 
 .update-save-btn {
-  border: 1px solid #9c77ed;
-  background: linear-gradient(135deg, #7950ce, #986ce9);
-  color: #ffffff;
-  box-shadow: 0 5px 18px rgba(126, 80, 207, 0.2);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
 .update-save-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 8px 23px rgba(126, 80, 207, 0.3);
+  box-shadow: var(--shadow-md);
 }
 
 .update-cancel-btn {
-  border: 1px solid #343444;
-  background: #12121b;
-  color: #b6b6c8;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-card);
+  color: var(--muted-strong);
 }
 
 .update-cancel-btn:hover {
-  border-color: #777087;
-  color: #ffffff;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .update-bottom-actions {
@@ -304,11 +312,11 @@
 .update-not-found {
   padding: 80px 20px;
   text-align: center;
-  color: #eeeeF8;
+  color: var(--text);
 }
 
 .update-not-found p {
-  color: #858598;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -317,9 +325,14 @@
   padding: 11px 17px;
   border: none;
   border-radius: 8px;
-  background: #8055d5;
-  color: white;
+  background: var(--accent);
+  color: #fff;
   cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.update-not-found button:hover {
+  background: var(--accent-hover);
 }
 
 /* RESPONSIVE */

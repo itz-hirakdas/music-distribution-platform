@@ -1,11 +1,24 @@
+/* =========================================
+   APD RECORDS — TOPBAR
+========================================= */
+
 .topbar {
-  height: 76px;
+  height: var(--topbar-height, 76px);
   padding: 0 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(8, 8, 13, 0.85);
+  gap: 24px;
+
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  transition:
+    background var(--transition-normal, 0.25s ease),
+    border-color var(--transition-normal, 0.25s ease);
 }
 
 .topbar-left,
@@ -15,81 +28,177 @@
   gap: 24px;
 }
 
+.topbar-left {
+  min-width: 0;
+}
+
+.topbar-right {
+  flex-shrink: 0;
+}
+
+/* Breadcrumb */
+
 .breadcrumb {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #858594;
+
+  color: var(--muted);
   font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .breadcrumb-divider {
-  color: #454552;
+  color: var(--border-strong);
 }
+
+.breadcrumb strong,
+.breadcrumb span:last-child {
+  color: var(--text);
+}
+
+/* Mobile menu */
 
 .mobile-menu {
   display: none;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+
   background: transparent;
-  border: none;
-  color: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+
+  color: var(--text);
   cursor: pointer;
+
+  transition:
+    background var(--transition-fast, 0.15s ease),
+    border-color var(--transition-fast, 0.15s ease);
 }
+
+.mobile-menu:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+/* Search */
 
 .search-button {
   width: 220px;
   height: 38px;
   padding: 0 12px;
+
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #242431;
-  border-radius: 8px;
-  background: #101018;
-  color: #858594;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+
+  background: var(--surface-soft);
+  color: var(--muted);
+
   font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  transition:
+    background var(--transition-fast, 0.15s ease),
+    border-color var(--transition-fast, 0.15s ease),
+    color var(--transition-fast, 0.15s ease);
+}
+
+.search-button:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
 .search-button kbd {
   margin-left: auto;
-  color: #777786;
-  font-size: 11px;
+  padding: 2px 6px;
+
+  border: 1px solid var(--border);
+  border-radius: 4px;
+
+  background: var(--surface);
+  color: var(--muted);
+
+  font-size: 10px;
+  font-family: inherit;
 }
+
+/* Notifications */
 
 .notification-button {
   position: relative;
+
+  width: 36px;
+  height: 36px;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
   background: transparent;
-  border: none;
-  color: #aaaab8;
+  border: 1px solid transparent;
+  border-radius: 50%;
+
+  color: var(--muted-strong);
   cursor: pointer;
+
+  transition:
+    background var(--transition-fast, 0.15s ease),
+    color var(--transition-fast, 0.15s ease);
+}
+
+.notification-button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .notification-dot {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 5px;
+  right: 5px;
+
   width: 7px;
   height: 7px;
+
+  border: 1.5px solid var(--surface);
   border-radius: 50%;
-  background: #a78bfa;
+
+  background: var(--accent);
 }
+
+/* Profile */
 
 .topbar-profile {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .profile-avatar {
   width: 36px;
   height: 36px;
+  flex-shrink: 0;
+
   display: grid;
   place-items: center;
+
   border-radius: 50%;
-  background: #29213f;
-  color: #c4b5fd;
+
+  background: var(--accent-soft);
+  color: var(--accent);
+
+  border: 1px solid var(--border);
+
   font-size: 12px;
   font-weight: 700;
 }
@@ -98,14 +207,153 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .profile-info strong {
-  color: #eeeeF5;
+  color: var(--text);
   font-size: 12px;
+  font-weight: 650;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .profile-info span {
-  color: #858594;
+  color: var(--muted);
   font-size: 10px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+  .topbar {
+    padding: 0 22px;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    height: 66px;
+    padding: 0 16px;
+    gap: 12px;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    gap: 12px;
+  }
+
+  .mobile-menu {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .breadcrumb {
+    gap: 7px;
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .search-button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .search-button kbd {
+    display: none;
+  }
+
+  .notification-button {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .profile-info {
+    display: none;
+  }
+
+  .profile-avatar {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar {
+    padding: 0 12px;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .breadcrumb {
+    font-size: 11px;
+  }
+}
+
+
+/* =========================================
+   LIGHT / DARK THEME TOGGLE
+========================================= */
+
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--border);
+  border-radius: 50%;
+
+  background: var(--surface-soft);
+  color: var(--accent);
+
+  cursor: pointer;
+
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.theme-toggle:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  transform: rotate(12deg);
+}
+
+.theme-toggle:active {
+  transform: scale(0.94);
+}
+
+.theme-toggle svg {
+  width: 19px;
+  height: 19px;
+}
+
+@media (max-width: 640px) {
+  .theme-toggle {
+    width: 34px;
+    height: 34px;
+  }
 }
