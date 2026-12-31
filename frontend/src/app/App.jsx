@@ -38,7 +38,7 @@ import "../styles/earnings.css";
 import "../styles/profile.css";
 import "../styles/settings.css";
 import "../styles/support.css";
-import "../styles/auth.css";
+
 
 function ProtectedRoute() {
   const { user, loading } = useAuth();

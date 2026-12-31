@@ -3,26 +3,29 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  ArrowLeft,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
   UserRound,
+  Music2,
+  ShieldCheck,
+  Disc3,
+  CheckCircle2,
 } from "lucide-react";
 import api from "../../../services/api";
-import Snowfall from "../../../components/Snowfall";
+import "../../../styles/auth.css";
 
 export default function Signup() {
   const navigate = useNavigate();
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -30,9 +33,10 @@ export default function Signup() {
     event.preventDefault();
     setMessage("");
 
+    const normalizedName = name.trim();
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (name.trim().length < 2) {
+    if (normalizedName.length < 2) {
       setMessage("Please enter your full name.");
       return;
     }
@@ -51,7 +55,7 @@ export default function Signup() {
       setLoading(true);
 
       await api.post("/auth/register", {
-        name: name.trim(),
+        name: normalizedName,
         email: normalizedEmail,
         password,
         confirmPassword,
@@ -86,178 +90,257 @@ export default function Signup() {
   }
 
   return (
-    <main className="simple-auth-page">
-      <Snowfall />
+    <main className="apd-auth-page apd-auth-signup-page">
+      <div className="apd-auth-decoration apd-auth-decoration-one" />
+      <div className="apd-auth-decoration apd-auth-decoration-two" />
+      <div className="apd-auth-grid-pattern" />
 
-      <div className="simple-auth-card">
-        <Link to="/login" className="simple-auth-brand">
-          APD <span>RECORDS</span>
+      <header className="apd-auth-topbar">
+        <Link to="/" className="apd-auth-brand">
+          <span className="apd-auth-brand-icon">
+            <Music2 size={22} />
+          </span>
+          <span>
+            APD <strong>RECORDS</strong>
+          </span>
         </Link>
 
-        <div className="simple-auth-heading">
-          <h1>Create your account</h1>
-          <p>
-            Start your artist journey with APD Records.
+        <Link to="/" className="apd-auth-back-home">
+          <ArrowLeft size={15} />
+          Back to website
+        </Link>
+      </header>
+
+      <section className="apd-auth-layout apd-auth-signup-layout">
+        <div className="apd-auth-intro">
+          <div className="apd-auth-eyebrow">
+            <span className="apd-auth-eyebrow-dot" />
+            YOUR JOURNEY STARTS HERE
+          </div>
+
+          <h1>
+            Make music.
+            <br />
+            Build your
+            <br />
+            <span>own legacy.</span>
+          </h1>
+
+          <p className="apd-auth-description">
+            Your talent deserves a worldwide audience. Join APD
+            RECORDS and take the next step in your independent
+            music career.
           </p>
+
+          <div className="apd-auth-feature-list">
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <Disc3 size={19} />
+              </span>
+              <div className="apd-auth-feature-content">
+                <strong>Worldwide distribution</strong>
+                <span>Bring your releases to a global audience.</span>
+              </div>
+            </div>
+
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <ShieldCheck size={19} />
+              </span>
+              <div className="apd-auth-feature-content">
+                <strong>Your artist account</strong>
+                <span>Manage your music from one place.</span>
+              </div>
+            </div>
+
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <CheckCircle2 size={19} />
+              </span>
+              <div className="apd-auth-feature-content">
+                <strong>Simple and secure</strong>
+                <span>Protected account and email verification.</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="apd-auth-editorial-note">
+            CREATE WITHOUT LIMITS.
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="simple-auth-form">
-          <div className="simple-auth-field">
-            <label htmlFor="signup-name">Full name</label>
-
-            <div className="simple-auth-input">
-              <UserRound size={18} />
-
-              <input
-                id="signup-name"
-                type="text"
-                placeholder="Enter your full name"
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setMessage("");
-                }}
-                autoComplete="name"
-                minLength={2}
-                maxLength={80}
-                required
-              />
+        <div className="apd-auth-card apd-auth-signup-card">
+          <div className="apd-auth-card-heading">
+            <div className="apd-auth-card-icon">
+              <UserRound size={21} />
             </div>
+
+            <div className="apd-auth-card-kicker">
+              JOIN THE APD COMMUNITY
+            </div>
+
+            <h2>Create your account</h2>
+
+            <p>
+              Start your artist journey with APD RECORDS.
+              It only takes a moment.
+            </p>
           </div>
 
-          <div className="simple-auth-field">
-            <label htmlFor="signup-email">Email address</label>
+          <form onSubmit={handleSubmit} className="apd-auth-form">
+            <div className="apd-auth-field">
+              <label htmlFor="signup-name">Full name</label>
 
-            <div className="simple-auth-input">
-              <Mail size={18} />
+              <div className="apd-auth-input-wrap">
+                <UserRound className="apd-auth-input-icon" size={18} />
 
-              <input
-                id="signup-email"
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setMessage("");
-                }}
-                autoComplete="email"
-                required
-              />
+                <input
+                  id="signup-name"
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setMessage("");
+                  }}
+                  autoComplete="name"
+                  minLength={2}
+                  maxLength={80}
+                  required
+                  disabled={loading}
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="simple-auth-field">
-            <label htmlFor="signup-password">Password</label>
+            <div className="apd-auth-field">
+              <label htmlFor="signup-email">Email address</label>
 
-            <div className="simple-auth-input">
-              <LockKeyhole size={18} />
+              <div className="apd-auth-input-wrap">
+                <Mail className="apd-auth-input-icon" size={18} />
 
-              <input
-                id="signup-password"
-                type={showPassword ? "text" : "password"}
-                placeholder="At least 8 characters"
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  setMessage("");
-                }}
-                autoComplete="new-password"
-                minLength={8}
-                required
-              />
+                <input
+                  id="signup-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setMessage("");
+                  }}
+                  autoComplete="email"
+                  required
+                  disabled={loading}
+                />
+              </div>
+            </div>
 
-              <button
-                type="button"
-                className="simple-auth-toggle"
-                onClick={() => setShowPassword((previous) => !previous)}
-                aria-label={
-                  showPassword ? "Hide password" : "Show password"
-                }
+            <div className="apd-auth-field">
+              <label htmlFor="signup-password">Password</label>
+
+              <div className="apd-auth-input-wrap">
+                <LockKeyhole className="apd-auth-input-icon" size={18} />
+
+                <input
+                  id="signup-password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="At least 8 characters"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setMessage("");
+                  }}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  disabled={loading}
+                />
+
+                <button
+                  type="button"
+                  className="apd-auth-eye"
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="apd-auth-field">
+              <label htmlFor="signup-confirm">Confirm password</label>
+
+              <div className="apd-auth-input-wrap">
+                <LockKeyhole className="apd-auth-input-icon" size={18} />
+
+                <input
+                  id="signup-confirm"
+                  type={showConfirm ? "text" : "password"}
+                  placeholder="Enter your password again"
+                  value={confirmPassword}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    setMessage("");
+                  }}
+                  autoComplete="new-password"
+                  required
+                  disabled={loading}
+                />
+
+                <button
+                  type="button"
+                  className="apd-auth-eye"
+                  onClick={() => setShowConfirm((previous) => !previous)}
+                  aria-label={showConfirm ? "Hide password" : "Show password"}
+                >
+                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {message && (
+              <div
+                className="apd-auth-message apd-auth-error"
+                role="alert"
               >
-                {showPassword ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div className="simple-auth-field">
-            <label htmlFor="signup-confirm">Confirm password</label>
-
-            <div className="simple-auth-input">
-              <LockKeyhole size={18} />
-
-              <input
-                id="signup-confirm"
-                type={showConfirm ? "text" : "password"}
-                placeholder="Enter your password again"
-                value={confirmPassword}
-                onChange={(event) => {
-                  setConfirmPassword(event.target.value);
-                  setMessage("");
-                }}
-                autoComplete="new-password"
-                required
-              />
-
-              <button
-                type="button"
-                className="simple-auth-toggle"
-                onClick={() => setShowConfirm((previous) => !previous)}
-                aria-label={
-                  showConfirm ? "Hide password" : "Show password"
-                }
-              >
-                {showConfirm ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {message && (
-            <div className="simple-auth-error" role="alert">
-              {message}
-            </div>
-          )}
-
-          <button
-            className="simple-auth-submit"
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? "Creating account..." : "Create account"}
-
-            {!loading && (
-              <ArrowRight
-                size={17}
-                style={{
-                  display: "inline",
-                  verticalAlign: "middle",
-                  marginLeft: "7px",
-                }}
-              />
+                {message}
+              </div>
             )}
-          </button>
-        </form>
 
-        <p className="simple-auth-switch">
-          Already have an account?{" "}
-          <Link to="/login">Sign in</Link>
-        </p>
+            <button
+              className="apd-auth-submit"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? (
+                "Creating account..."
+              ) : (
+                <>
+                  Create artist account
+                  <ArrowRight size={18} />
+                </>
+              )}
+            </button>
+          </form>
 
-        <div className="auth-secure">
-          <LockKeyhole size={13} />
-          Your details stay private.
+          <div className="apd-auth-divider">
+            <span>ALREADY A MEMBER?</span>
+          </div>
+
+          <p className="apd-auth-switch">
+            Already have an account?{" "}
+            <Link to="/login">Sign in</Link>
+          </p>
+
+          <div className="apd-auth-security">
+            <ShieldCheck size={15} />
+            Your personal information is kept secure.
+          </div>
         </div>
-      </div>
+      </section>
 
-      <footer className="simple-auth-footer">
-        © {new Date().getFullYear()} APD Records. All rights reserved.
+      <footer className="apd-auth-footer">
+        <span>© {new Date().getFullYear()} APD RECORDS.</span>
+        <span>Independent music. Worldwide reach.</span>
       </footer>
     </main>
   );

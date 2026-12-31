@@ -1,9 +1,17 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Mail, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Mail,
+  CheckCircle2,
+  Music2,
+  ShieldCheck,
+  LockKeyhole,
+  Headphones,
+} from "lucide-react";
 import api from "../../../services/api";
-import Snowfall from "../../../components/Snowfall";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -40,95 +48,189 @@ export default function ForgotPassword() {
   }
 
   return (
-    <main className="simple-auth-page">
-      <Snowfall />
+    <main className="apd-auth-page apd-auth-recovery-page">
+      <div className="apd-auth-decoration apd-auth-decoration-one" />
+      <div className="apd-auth-decoration apd-auth-decoration-two" />
+      <div className="apd-auth-grid-pattern" />
 
-      <div className="simple-auth-card">
-        <Link to="/login" className="simple-auth-brand">
-          APD <span>RECORDS</span>
+      <header className="apd-auth-topbar">
+        <Link to="/" className="apd-auth-brand">
+          <span className="apd-auth-brand-icon">
+            <Music2 size={22} />
+          </span>
+          <span>
+            APD <strong>RECORDS</strong>
+          </span>
         </Link>
 
-        <div className="simple-auth-heading">
-          <h1>Forgot your password?</h1>
-          <p>
-            Enter your registered email address. If an account exists, we'll
-            send you instructions to reset your password.
+        <Link to="/" className="apd-auth-back-home">
+          <ArrowLeft size={15} />
+          Back to website
+        </Link>
+      </header>
+
+      <section className="apd-auth-layout apd-auth-recovery-layout">
+        <div className="apd-auth-intro">
+          <div className="apd-auth-eyebrow">
+            <span className="apd-auth-eyebrow-dot" />
+            ACCOUNT RECOVERY
+          </div>
+
+          <h1>
+            Your music
+            <br />
+            journey
+            <br />
+            <span>continues.</span>
+          </h1>
+
+          <p className="apd-auth-description">
+            A forgotten password shouldn't interrupt your creative
+            journey. Recover your account securely and get back
+            to managing your music.
           </p>
-        </div>
 
-        <form onSubmit={handleSubmit} className="simple-auth-form">
-          <div className="simple-auth-field">
-            <label htmlFor="forgot-email">Email address</label>
+          <div className="apd-auth-feature-list">
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <LockKeyhole size={19} />
+              </span>
+              <div>
+                <strong>Secure recovery</strong>
+                <span>Reset access through your registered email.</span>
+              </div>
+            </div>
 
-            <div className="simple-auth-input">
-              <Mail size={18} />
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <ShieldCheck size={19} />
+              </span>
+              <div>
+                <strong>Account protection</strong>
+                <span>Your account security remains our priority.</span>
+              </div>
+            </div>
 
-              <input
-                id="forgot-email"
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setMessage("");
-                  setMessageType("");
-                }}
-                autoComplete="email"
-                maxLength={254}
-                required
-              />
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <Headphones size={19} />
+              </span>
+              <div>
+                <strong>Back to creating</strong>
+                <span>Return to your artist dashboard.</span>
+              </div>
             </div>
           </div>
 
-          {message && (
-            <div
-              className={
-                messageType === "success"
-                  ? "simple-auth-success"
-                  : "simple-auth-error"
-              }
-              role="status"
-            >
-              {messageType === "success" && (
-                <CheckCircle2
-                  size={17}
-                  style={{
-                    display: "inline",
-                    verticalAlign: "middle",
-                    marginRight: "7px",
-                  }}
-                />
-              )}
-              {message}
+          <div className="apd-auth-editorial-note">
+            <span className="apd-auth-editorial-line" />
+            <span>YOUR NEXT CHAPTER STARTS HERE.</span>
+          </div>
+        </div>
+
+        <div className="apd-auth-card apd-auth-recovery-card">
+          <div className="apd-auth-card-heading">
+            <div className="apd-auth-card-icon">
+              <LockKeyhole size={21} />
             </div>
-          )}
 
-          <button
-            className="simple-auth-submit"
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? "Sending..." : "Send recovery instructions"}
-          </button>
-        </form>
+            <div className="apd-auth-card-kicker">
+              PASSWORD ASSISTANCE
+            </div>
 
-        <p className="simple-auth-switch">
-          <Link to="/login">
-            <ArrowLeft
-              size={14}
-              style={{
-                display: "inline",
-                verticalAlign: "middle",
-                marginRight: "5px",
-              }}
-            />
-            Back to sign in
-          </Link>
-        </p>
-      </div>
+            <h2>Forgot your password?</h2>
 
-      <footer className="simple-auth-footer">
-        © {new Date().getFullYear()} APD Records. All rights reserved.
+            <p>
+              Enter the email address linked to your APD RECORDS
+              account. We'll send recovery instructions if an
+              account exists.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="apd-auth-form">
+            <div className="apd-auth-field">
+              <label htmlFor="forgot-email">
+                Registered email address
+              </label>
+
+              <div className="apd-auth-input-wrap">
+                <Mail size={18} />
+
+                <input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setMessage("");
+                    setMessageType("");
+                  }}
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  disabled={loading}
+                />
+              </div>
+            </div>
+
+            {message && (
+              <div
+                className={`apd-auth-message ${
+                  messageType === "success"
+                    ? "apd-auth-success"
+                    : "apd-auth-error"
+                }`}
+                role="status"
+              >
+                {messageType === "success" && (
+                  <CheckCircle2 size={18} />
+                )}
+                <span>{message}</span>
+              </div>
+            )}
+
+            <button
+              className="apd-auth-submit"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? (
+                "Sending instructions..."
+              ) : (
+                <>
+                  Send recovery instructions
+                  <ArrowRight size={18} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="apd-auth-divider">
+            <span />
+            <span>REMEMBERED YOUR PASSWORD?</span>
+            <span />
+          </div>
+
+          <p className="apd-auth-switch">
+            <Link to="/login">
+              <ArrowLeft size={15} />
+              Back to sign in
+            </Link>
+          </p>
+
+          <div className="apd-auth-security">
+            <ShieldCheck size={15} />
+            Secure password recovery by APD RECORDS.
+          </div>
+        </div>
+      </section>
+
+      <footer className="apd-auth-footer">
+        <span>
+          © {new Date().getFullYear()} APD RECORDS.
+        </span>
+        <span>Independent music. Worldwide reach.</span>
       </footer>
     </main>
   );

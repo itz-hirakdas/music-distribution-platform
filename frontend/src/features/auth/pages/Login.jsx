@@ -2,48 +2,46 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  ArrowRight,
+  ArrowLeft,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
+  Music2,
   ShieldCheck,
-  ArrowLeft,
-  RefreshCw,
+  CheckCircle2,
 } from "lucide-react";
 
 import api from "../../../services/api";
 import { useAuth } from "../../../app/providers/AuthProvider";
-import Snowfall from "../../../components/Snowfall";
 
 export default function Login() {
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
 
   const [step, setStep] = useState("password");
-  const [showPassword, setShowPassword] = useState(false);
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
-
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [countdown, setCountdown] = useState(0);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("error");
 
-  const [loading, setLoading] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [resendCountdown, setResendCountdown] = useState(0);
-
   useEffect(() => {
-    if (step !== "otp" || resendCountdown <= 0) return;
+    if (step !== "otp" || countdown <= 0) return;
 
     const timer = setTimeout(() => {
-      setResendCountdown((current) => Math.max(0, current - 1));
+      setCountdown((value) => Math.max(0, value - 1));
     }, 1000);
 
     return () => clearTimeout(timer);
-  }, [step, resendCountdown]);
+  }, [step, countdown]);
 
-  async function handlePasswordSubmit(event) {
+  async function handleLogin(event) {
     event.preventDefault();
     setMessage("");
 
@@ -56,26 +54,23 @@ export default function Login() {
       });
 
       if (!response?.requiresOtp) {
-        throw new Error(
-          "The server did not start OTP verification. Please try again."
-        );
+        throw new Error("OTP verification could not be started.");
       }
 
       setEmail(response.email || email.trim().toLowerCase());
       setPassword("");
       setOtp("");
-      setResendCountdown(60);
+      setCountdown(60);
       setStep("otp");
-
       setMessage(
-        response.message || "A verification code has been sent to your email."
+        response.message || "Verification code sent to your email."
       );
       setMessageType("success");
     } catch (error) {
       setMessage(
         error.response?.data?.message ||
-          error.message ||
-          "Unable to sign in. Please try again."
+        error.message ||
+        "Unable to sign in."
       );
       setMessageType("error");
     } finally {
@@ -83,14 +78,14 @@ export default function Login() {
     }
   }
 
-  async function handleOtpSubmit(event) {
+  async function handleVerify(event) {
     event.preventDefault();
     setMessage("");
 
     const cleanOtp = otp.replace(/\D/g, "");
 
     if (cleanOtp.length !== 6) {
-      setMessage("Please enter the complete 6-digit verification code.");
+      setMessage("Enter the complete 6-digit verification code.");
       setMessageType("error");
       return;
     }
@@ -107,7 +102,7 @@ export default function Login() {
 
       if (!user) {
         throw new Error(
-          "OTP verified, but your session could not be confirmed. Please sign in again."
+          "Session could not be confirmed. Please sign in again."
         );
       }
 
@@ -115,8 +110,8 @@ export default function Login() {
     } catch (error) {
       setMessage(
         error.response?.data?.message ||
-          error.message ||
-          "OTP verification failed. Please try again."
+        error.message ||
+        "Verification failed."
       );
       setMessageType("error");
     } finally {
@@ -124,8 +119,8 @@ export default function Login() {
     }
   }
 
-  async function handleResendOtp() {
-    if (resendCountdown > 0 || resending || loading) return;
+  async function handleResend() {
+    if (countdown > 0 || resending || loading) return;
 
     setMessage("");
 
@@ -137,63 +132,146 @@ export default function Login() {
       });
 
       setOtp("");
-      setResendCountdown(60);
-
-      setMessage(
-        response?.message || "A new verification code has been sent."
-      );
+      setCountdown(60);
+      setMessage(response?.message || "New verification code sent.");
       setMessageType("success");
     } catch (error) {
       const errorMessage =
         error.response?.data?.message ||
         error.message ||
-        "Unable to resend the verification code.";
+        "Unable to resend verification code.";
 
       setMessage(errorMessage);
       setMessageType("error");
 
-      // Synchronize the countdown if the server reports remaining cooldown.
-      const secondsMatch = errorMessage.match(/wait (\d+) seconds/i);
-
-      if (secondsMatch) {
-        setResendCountdown(Number(secondsMatch[1]));
-      }
+      const match = errorMessage.match(/wait (\d+) seconds/i);
+      if (match) setCountdown(Number(match[1]));
     } finally {
       setResending(false);
     }
   }
 
-  function returnToPasswordStep() {
+  function backToLogin() {
     setStep("password");
     setOtp("");
     setMessage("");
-    setResendCountdown(0);
+    setCountdown(0);
   }
 
   return (
-    <main className="simple-auth-page">
-      <Snowfall />
+    <main className="apd-auth-page">
+      <div className="apd-auth-decoration apd-auth-decoration-one" />
+      <div className="apd-auth-decoration apd-auth-decoration-two" />
+      <div className="apd-auth-grid-pattern" />
 
-      <div className="simple-auth-card">
-        <Link to="/login" className="simple-auth-brand">
-          APD <span>RECORDS</span>
+      <header className="apd-auth-topbar">
+        <Link to="/" className="apd-auth-brand">
+          <span className="apd-auth-brand-icon">
+            <Music2 size={22} />
+          </span>
+          <span>APD <strong>RECORDS</strong></span>
         </Link>
 
-        {step === "password" ? (
-          <>
-            <div className="simple-auth-heading">
-              <h1>Welcome back</h1>
-              <p>Sign in to your artist account.</p>
+        <Link to="/" className="apd-auth-back-home">
+          <ArrowLeft size={15} />
+          Back to website
+        </Link>
+      </header>
+
+      <section className="apd-auth-layout">
+        <div className="apd-auth-intro">
+          <div className="apd-auth-eyebrow">
+            <span className="apd-auth-eyebrow-dot" />
+            YOUR MUSIC. YOUR FUTURE.
+          </div>
+
+          <h1>
+            Welcome
+            <br />
+            back to
+            <br />
+            <span>your stage.</span>
+          </h1>
+
+          <p className="apd-auth-description">
+            Your music journey continues here. Sign in to manage
+            your releases, track your performance and grow your
+            independent music career.
+          </p>
+
+          <div className="apd-auth-feature-list">
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <Music2 size={19} />
+              </span>
+              <div>
+                <strong>Manage your releases</strong>
+                <span>Keep your music distribution organized.</span>
+              </div>
             </div>
 
-            <form
-              onSubmit={handlePasswordSubmit}
-              className="simple-auth-form"
-            >
-              <div className="simple-auth-field">
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <ShieldCheck size={19} />
+              </span>
+              <div>
+                <strong>Secure artist access</strong>
+                <span>Protected login with email verification.</span>
+              </div>
+            </div>
+
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <CheckCircle2 size={19} />
+              </span>
+              <div>
+                <strong>Your career dashboard</strong>
+                <span>Access your music and artist account.</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="apd-auth-editorial-note">
+            <span className="apd-auth-editorial-line" />
+            <span>YOUR JOURNEY. YOUR LEGACY.</span>
+          </div>
+        </div>
+
+        <div className="apd-auth-card">
+          <div className="apd-auth-card-heading">
+            <div className="apd-auth-card-icon">
+              {step === "password" ? (
+                <LockKeyhole size={21} />
+              ) : (
+                <ShieldCheck size={21} />
+              )}
+            </div>
+
+            <div className="apd-auth-card-kicker">
+              {step === "password"
+                ? "ARTIST ACCOUNT ACCESS"
+                : "SECURITY VERIFICATION"}
+            </div>
+
+            <h2>
+              {step === "password"
+                ? "Welcome back"
+                : "Verify your email"}
+            </h2>
+
+            <p>
+              {step === "password"
+                ? "Sign in to continue your music journey with APD RECORDS."
+                : `Enter the 6-digit verification code sent to ${email}.`}
+            </p>
+          </div>
+
+          {step === "password" ? (
+            <form onSubmit={handleLogin} className="apd-auth-form">
+              <div className="apd-auth-field">
                 <label htmlFor="login-email">Email address</label>
 
-                <div className="simple-auth-input">
+                <div className="apd-auth-input-wrap">
                   <Mail size={18} />
 
                   <input
@@ -201,7 +279,10 @@ export default function Login() {
                     type="email"
                     placeholder="Enter your email"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      setMessage("");
+                    }}
                     autoComplete="email"
                     required
                     disabled={loading}
@@ -209,13 +290,18 @@ export default function Login() {
                 </div>
               </div>
 
-              <div className="simple-auth-field">
-                <div className="simple-auth-label-row">
+              <div className="apd-auth-field">
+                <div className="apd-auth-login-label-row">
                   <label htmlFor="login-password">Password</label>
-                  <Link to="/forgot-password">Forgot password?</Link>
+                  <Link
+                    className="apd-auth-secondary"
+                    to="/forgot-password"
+                  >
+                    Forgot password?
+                  </Link>
                 </div>
 
-                <div className="simple-auth-input">
+                <div className="apd-auth-input-wrap">
                   <LockKeyhole size={18} />
 
                   <input
@@ -223,7 +309,10 @@ export default function Login() {
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      setMessage("");
+                    }}
                     autoComplete="current-password"
                     required
                     disabled={loading}
@@ -231,8 +320,10 @@ export default function Login() {
 
                   <button
                     type="button"
-                    className="simple-auth-toggle"
-                    onClick={() => setShowPassword((current) => !current)}
+                    className="apd-auth-eye"
+                    onClick={() =>
+                      setShowPassword((value) => !value)
+                    }
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
@@ -248,11 +339,11 @@ export default function Login() {
 
               {message && (
                 <div
-                  className={
+                  className={`apd-auth-message ${
                     messageType === "success"
-                      ? "simple-auth-success"
-                      : "simple-auth-error"
-                  }
+                      ? "apd-auth-success"
+                      : "apd-auth-error"
+                  }`}
                   role="alert"
                 >
                   {message}
@@ -261,45 +352,27 @@ export default function Login() {
 
               <button
                 type="submit"
-                className="simple-auth-submit"
+                className="apd-auth-submit"
                 disabled={loading}
               >
-                {loading ? "Sending verification code..." : "Continue"}
+                {loading ? (
+                  "Please wait..."
+                ) : (
+                  <>
+                    Sign in to your account
+                    <ArrowRight size={18} />
+                  </>
+                )}
               </button>
             </form>
+          ) : (
+            <form onSubmit={handleVerify} className="apd-auth-form">
+              <div className="apd-auth-field">
+                <label htmlFor="login-otp">
+                  6-digit verification code
+                </label>
 
-            <p className="simple-auth-switch">
-              Don't have an account?{" "}
-              <Link to="/signup">Create account</Link>
-            </p>
-          </>
-        ) : (
-          <>
-            <div className="simple-auth-heading">
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  marginBottom: "18px",
-                }}
-              >
-                <ShieldCheck size={42} />
-              </div>
-
-              <h1>Verify your identity</h1>
-
-              <p>
-                We've sent a 6-digit security code to
-                <br />
-                <strong>{email}</strong>
-              </p>
-            </div>
-
-            <form onSubmit={handleOtpSubmit} className="simple-auth-form">
-              <div className="simple-auth-field">
-                <label htmlFor="login-otp">Email verification code</label>
-
-                <div className="simple-auth-input">
+                <div className="apd-auth-input-wrap">
                   <LockKeyhole size={18} />
 
                   <input
@@ -311,11 +384,12 @@ export default function Login() {
                     value={otp}
                     onChange={(event) =>
                       setOtp(
-                        event.target.value.replace(/\D/g, "").slice(0, 6)
+                        event.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, 6)
                       )
                     }
                     maxLength={6}
-                    pattern="[0-9]{6}"
                     required
                     disabled={loading}
                     autoFocus
@@ -325,11 +399,11 @@ export default function Login() {
 
               {message && (
                 <div
-                  className={
+                  className={`apd-auth-message ${
                     messageType === "success"
-                      ? "simple-auth-success"
-                      : "simple-auth-error"
-                  }
+                      ? "apd-auth-success"
+                      : "apd-auth-error"
+                  }`}
                   role="alert"
                 >
                   {message}
@@ -338,75 +412,88 @@ export default function Login() {
 
               <button
                 type="submit"
-                className="simple-auth-submit"
+                className="apd-auth-submit"
                 disabled={loading || otp.length !== 6}
               >
-                {loading ? "Verifying..." : "Verify and sign in"}
+                {loading ? (
+                  "Verifying..."
+                ) : (
+                  <>
+                    Verify and sign in
+                    <ArrowRight size={18} />
+                  </>
+                )}
               </button>
 
-              <div
+              <button
+                type="button"
+                className="apd-auth-submit"
                 style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "12px",
-                  marginTop: "20px",
+                  background: "#ffffff",
+                  color: "#292929",
+                  borderColor: "#e5e5e5",
+                }}
+                onClick={handleResend}
+                disabled={loading || resending || countdown > 0}
+              >
+                {resending
+                  ? "Sending..."
+                  : countdown > 0
+                    ? `Resend code in ${countdown}s`
+                    : "Resend verification code"}
+              </button>
+
+              <button
+                type="button"
+                className="apd-auth-secondary"
+                onClick={backToLogin}
+                disabled={loading || resending}
+                style={{
+                  border: 0,
+                  background: "transparent",
+                  cursor: "pointer",
+                  padding: "8px",
+                  textAlign: "center",
                 }}
               >
-                <button
-                  type="button"
-                  className="simple-auth-toggle"
-                  onClick={handleResendOtp}
-                  disabled={
-                    loading || resending || resendCountdown > 0
-                  }
+                <ArrowLeft
+                  size={14}
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    opacity:
-                      loading || resending || resendCountdown > 0
-                        ? 0.6
-                        : 1,
+                    display: "inline-block",
+                    verticalAlign: "middle",
+                    marginRight: "6px",
                   }}
-                >
-                  <RefreshCw size={16} />
-                  {resending
-                    ? "Sending new code..."
-                    : resendCountdown > 0
-                      ? `Resend code in ${resendCountdown}s`
-                      : "Resend verification code"}
-                </button>
-
-                <button
-                  type="button"
-                  className="simple-auth-toggle"
-                  onClick={returnToPasswordStep}
-                  disabled={loading || resending}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                  }}
-                >
-                  <ArrowLeft size={16} />
-                  Back to sign in
-                </button>
-              </div>
+                />
+                Back to sign in
+              </button>
             </form>
+          )}
 
-            <p className="simple-auth-switch">
-              Your verification code expires in 5 minutes. Check your spam
-              folder if you cannot find the email.
-            </p>
-          </>
-        )}
-      </div>
+          {step === "password" && (
+            <>
+              <div className="apd-auth-divider">
+                <span />
+                <span>NEW TO APD RECORDS?</span>
+                <span />
+              </div>
 
-      <footer className="simple-auth-footer">
-        © {new Date().getFullYear()} APD Records. All rights reserved.
+              <p className="apd-auth-switch">
+                Don't have an account?{" "}
+                <Link to="/signup">Create an account</Link>
+              </p>
+            </>
+          )}
+
+          <div className="apd-auth-security">
+            <ShieldCheck size={15} />
+            Your account and personal information are protected.
+          </div>
+        </div>
+      </section>
+
+      <footer className="apd-auth-footer">
+        <span>© {new Date().getFullYear()} APD RECORDS.</span>
+        <span>Independent music. Worldwide reach.</span>
       </footer>
     </main>
   );

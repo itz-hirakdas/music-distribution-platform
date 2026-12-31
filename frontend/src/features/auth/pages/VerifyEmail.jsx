@@ -2,14 +2,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Mail,
   RefreshCw,
+  Music2,
+  ShieldCheck,
+  Disc3,
+  MailCheck,
 } from "lucide-react";
 
 import api from "../../../services/api";
-import Snowfall from "../../../components/Snowfall";
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
@@ -28,7 +32,6 @@ export default function VerifyEmail() {
   const [resendMessage, setResendMessage] = useState("");
   const [resendError, setResendError] = useState(false);
 
-  // Prevent duplicate verification requests in React Strict Mode.
   const verificationRequest = useRef(null);
 
   useEffect(() => {
@@ -111,194 +114,274 @@ export default function VerifyEmail() {
   }
 
   return (
-    <main className="simple-auth-page">
-      <Snowfall />
+    <main className="apd-auth-page apd-auth-verify-page">
+      <div className="apd-auth-decoration apd-auth-decoration-one" />
+      <div className="apd-auth-decoration apd-auth-decoration-two" />
+      <div className="apd-auth-grid-pattern" />
 
-      <div className="simple-auth-card">
-        <Link to="/login" className="simple-auth-brand">
-          APD <span>RECORDS</span>
+      <header className="apd-auth-topbar">
+        <Link to="/" className="apd-auth-brand">
+          <span className="apd-auth-brand-icon">
+            <Music2 size={22} />
+          </span>
+
+          <span>
+            APD <strong>RECORDS</strong>
+          </span>
         </Link>
 
-        {/* Verifying */}
-        {status === "verifying" && (
-          <>
-            <div className="simple-auth-heading">
-              <RefreshCw
-                size={38}
-                style={{ marginBottom: "18px" }}
-              />
+        <Link to="/" className="apd-auth-back-home">
+          <ArrowLeft size={15} />
+          Back to website
+        </Link>
+      </header>
 
-              <h1>Verifying your email</h1>
+      <section className="apd-auth-layout apd-auth-verify-layout">
+        <div className="apd-auth-intro">
+          <div className="apd-auth-eyebrow">
+            <span className="apd-auth-eyebrow-dot" />
+            EMAIL AUTHENTICATION
+          </div>
 
-              <p>
-                Please wait while we confirm your email address.
-              </p>
-            </div>
+          <h1>
+            One step
+            <br />
+            closer to
+            <br />
+            <span>your stage.</span>
+          </h1>
 
-            <div className="auth-notice" role="status">
-              Please keep this page open while verification is in progress.
-            </div>
-          </>
-        )}
+          <p className="apd-auth-description">
+            Verify your email address to activate your APD RECORDS
+            account and unlock your artist workspace.
+          </p>
 
-        {/* Successful verification */}
-        {status === "success" && (
-          <>
-            <div className="simple-auth-heading">
-              <div
-                style={{
-                  width: "76px",
-                  height: "76px",
-                  borderRadius: "50%",
-                  background: "rgba(22, 128, 60, 0.12)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin: "0 auto 20px",
-                }}
-              >
-                <CheckCircle2
-                  size={46}
-                  color="#16803c"
-                />
+          <div className="apd-auth-feature-list">
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <MailCheck size={19} />
+              </span>
+
+              <div>
+                <strong>Verify your identity</strong>
+                <span>Confirm ownership of your email address.</span>
               </div>
-
-              <h1>Email Verified Successfully!</h1>
-
-              <p>
-                Your APD Records account has been verified successfully.
-                You're now ready to sign in.
-              </p>
-
-              {message && (
-                <p style={{ marginTop: "10px" }}>
-                  {message}
-                </p>
-              )}
             </div>
 
-            <Link
-              to="/login"
-              className="simple-auth-submit"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                textDecoration: "none",
-                gap: "8px",
-              }}
-            >
-              SIGN IN
-              <ArrowRight size={18} />
-            </Link>
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <ShieldCheck size={19} />
+              </span>
 
-            <p
-              style={{
-                textAlign: "center",
-                marginTop: "16px",
-                fontSize: "14px",
-              }}
-            >
-              Enter your registered email and password to access your account.
-            </p>
-          </>
-        )}
-
-        {/* Waiting or unsuccessful verification */}
-        {(status === "waiting" || status === "error") && (
-          <>
-            <div className="simple-auth-heading">
-              <Mail
-                size={36}
-                style={{ marginBottom: "18px" }}
-              />
-
-              <h1>
-                {status === "error"
-                  ? "Verification unsuccessful"
-                  : "Check your inbox"}
-              </h1>
-
-              <p>
-                {status === "error"
-                  ? message
-                  : "We've created your account. Open the verification link sent to your email address to activate your account."}
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleResend}
-              className="simple-auth-form"
-            >
-              <div className="simple-auth-field">
-                <label htmlFor="verification-email">
-                  Email address
-                </label>
-
-                <div className="simple-auth-input">
-                  <Mail size={18} />
-
-                  <input
-                    id="verification-email"
-                    type="email"
-                    placeholder="Enter your email"
-                    value={resendEmail}
-                    onChange={(event) => {
-                      setResendEmail(event.target.value);
-                      setResendMessage("");
-                      setResendError(false);
-                    }}
-                    autoComplete="email"
-                    required
-                  />
-                </div>
+              <div>
+                <strong>Secure your account</strong>
+                <span>Help protect your artist profile.</span>
               </div>
+            </div>
 
-              {resendMessage && (
-                <div
-                  className={
-                    resendError
-                      ? "simple-auth-error"
-                      : "auth-notice"
-                  }
-                  role={resendError ? "alert" : "status"}
-                >
-                  {resendMessage}
-                </div>
-              )}
+            <div className="apd-auth-feature">
+              <span className="apd-auth-feature-icon">
+                <Disc3 size={19} />
+              </span>
 
-              <button
-                className="simple-auth-submit"
-                type="submit"
-                disabled={resending}
-              >
-                {resending
-                  ? "Sending..."
-                  : "Resend verification email"}
+              <div>
+                <strong>Start your music journey</strong>
+                <span>Get ready to manage your releases.</span>
+              </div>
+            </div>
+          </div>
 
-                {!resending && (
-                  <RefreshCw
-                    size={16}
-                    style={{ marginLeft: "8px" }}
-                  />
-                )}
-              </button>
-            </form>
-          </>
-        )}
-
-        <p className="simple-auth-switch">
-          Already verified? <Link to="/login">Sign in</Link>
-        </p>
-
-        <div className="auth-secure">
-          <Mail size={13} />
-          Check your spam folder if you don't see the email.
+          <div className="apd-auth-editorial-note">
+            <span className="apd-auth-editorial-line" />
+            <span>YOUR SOUND DESERVES TO BE HEARD.</span>
+          </div>
         </div>
-      </div>
 
-      <footer className="simple-auth-footer">
-        © {new Date().getFullYear()} APD Records. All rights reserved.
+        <div className="apd-auth-card apd-auth-verify-card">
+          {status === "verifying" && (
+            <>
+              <div className="apd-auth-card-heading">
+                <div className="apd-auth-card-icon apd-auth-loading-icon">
+                  <RefreshCw size={22} className="apd-auth-spin" />
+                </div>
+
+                <div className="apd-auth-card-kicker">
+                  PLEASE WAIT
+                </div>
+
+                <h2>Verifying your email</h2>
+
+                <p>
+                  We're confirming your email address and activating
+                  your APD RECORDS account.
+                </p>
+              </div>
+
+              <div className="apd-auth-message apd-auth-notice">
+                <RefreshCw size={17} className="apd-auth-spin" />
+                <span>
+                  Please keep this page open while verification is in progress.
+                </span>
+              </div>
+            </>
+          )}
+
+          {status === "success" && (
+            <>
+              <div className="apd-auth-card-heading">
+                <div className="apd-auth-card-icon apd-auth-success-icon">
+                  <CheckCircle2 size={25} />
+                </div>
+
+                <div className="apd-auth-card-kicker">
+                  VERIFICATION COMPLETE
+                </div>
+
+                <h2>Email verified!</h2>
+
+                <p>
+                  Your APD RECORDS account has been successfully
+                  verified. You're now ready to sign in.
+                </p>
+              </div>
+
+              <div className="apd-auth-message apd-auth-success">
+                <CheckCircle2 size={19} />
+                <span>
+                  {message ||
+                    "Your email has been verified successfully."}
+                </span>
+              </div>
+
+              <Link
+                to="/login"
+                className="apd-auth-submit apd-auth-submit-link"
+              >
+                Continue to sign in
+                <ArrowRight size={18} />
+              </Link>
+
+              <div className="apd-auth-security">
+                <ShieldCheck size={15} />
+                Your account is ready for secure access.
+              </div>
+            </>
+          )}
+
+          {(status === "waiting" || status === "error") && (
+            <>
+              <div className="apd-auth-card-heading">
+                <div className="apd-auth-card-icon">
+                  <Mail size={22} />
+                </div>
+
+                <div className="apd-auth-card-kicker">
+                  {status === "error"
+                    ? "VERIFICATION ISSUE"
+                    : "ALMOST THERE"}
+                </div>
+
+                <h2>
+                  {status === "error"
+                    ? "Verification unsuccessful"
+                    : "Check your inbox"}
+                </h2>
+
+                <p>
+                  {status === "error"
+                    ? message
+                    : "We've created your account. Open the verification link sent to your email address to activate your account."}
+                </p>
+              </div>
+
+              <form
+                onSubmit={handleResend}
+                className="apd-auth-form"
+              >
+                <div className="apd-auth-field">
+                  <label htmlFor="verification-email">
+                    Email address
+                  </label>
+
+                  <div className="apd-auth-input-wrap">
+                    <Mail size={18} />
+
+                    <input
+                      id="verification-email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={resendEmail}
+                      onChange={(event) => {
+                        setResendEmail(event.target.value);
+                        setResendMessage("");
+                        setResendError(false);
+                      }}
+                      autoComplete="email"
+                      maxLength={254}
+                      required
+                      disabled={resending}
+                    />
+                  </div>
+                </div>
+
+                {resendMessage && (
+                  <div
+                    className={`apd-auth-message ${
+                      resendError
+                        ? "apd-auth-error"
+                        : "apd-auth-notice"
+                    }`}
+                    role={resendError ? "alert" : "status"}
+                  >
+                    {!resendError && <CheckCircle2 size={18} />}
+                    <span>{resendMessage}</span>
+                  </div>
+                )}
+
+                <button
+                  className="apd-auth-submit"
+                  type="submit"
+                  disabled={resending}
+                >
+                  {resending ? (
+                    "Sending verification email..."
+                  ) : (
+                    <>
+                      Resend verification email
+                      <RefreshCw size={17} />
+                    </>
+                  )}
+                </button>
+              </form>
+
+              <div className="apd-auth-divider">
+                <span />
+                <span>ALREADY VERIFIED?</span>
+                <span />
+              </div>
+
+              <p className="apd-auth-switch">
+                <Link to="/login">
+                  Sign in to your account
+                  <ArrowRight size={15} />
+                </Link>
+              </p>
+
+              <div className="apd-auth-security">
+                <Mail size={15} />
+                Check your spam folder if you don't see the email.
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      <footer className="apd-auth-footer">
+        <span>
+          © {new Date().getFullYear()} APD RECORDS.
+        </span>
+
+        <span>Independent music. Worldwide reach.</span>
       </footer>
     </main>
   );
