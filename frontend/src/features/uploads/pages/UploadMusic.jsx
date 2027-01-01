@@ -614,16 +614,20 @@ function UploadMusic() {
         compilation: album.compilation,
         lyrics: album.lyrics,
         explicit: album.explicit,
+        // Backend Release schema expects arrays of strings, not role/name objects.
+        // Keep role selections in the UI, but send only contributor names.
         credits: {
           composers: composers
-            .filter((person) => person.name.trim())
-            .map(({ role, name }) => ({ role, name: name.trim() })),
+            .map((person) => person.name?.trim())
+            .filter(Boolean),
           lyricists: album.lyrics === "Yes"
-            ? lyricists.filter((person) => person.name.trim()).map(({ role, name }) => ({ role, name: name.trim() }))
+            ? lyricists
+                .map((person) => person.name?.trim())
+                .filter(Boolean)
             : [],
           producers: producers
-            .filter((person) => person.name.trim())
-            .map(({ role, name }) => ({ role, name: name.trim() })),
+            .map((person) => person.name?.trim())
+            .filter(Boolean),
         },
         copyright: {
           cLineOwner: album.compositionOwner.trim(),

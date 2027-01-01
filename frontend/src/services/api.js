@@ -16,11 +16,11 @@ async function apiRequest(endpoint, options = {}) {
 
   const data = await response.json().catch(() => ({
     success: false,
-    message: "Unable to process server response",
+    message: "Unable to process server response.",
   }));
 
   if (!response.ok) {
-    throw new Error(data.message || "Something went wrong");
+    throw new Error(data.message || "Something went wrong.");
   }
 
   return data;
@@ -28,7 +28,9 @@ async function apiRequest(endpoint, options = {}) {
 
 const api = {
   get(endpoint) {
-    return apiRequest(endpoint, { method: "GET" });
+    return apiRequest(endpoint, {
+      method: "GET",
+    });
   },
 
   post(endpoint, body = {}) {
@@ -41,6 +43,20 @@ const api = {
   postForm(endpoint, formData) {
     return apiRequest(endpoint, {
       method: "POST",
+      body: formData,
+    });
+  },
+
+  patch(endpoint, body = {}) {
+    return apiRequest(endpoint, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  },
+
+  patchForm(endpoint, formData) {
+    return apiRequest(endpoint, {
+      method: "PATCH",
       body: formData,
     });
   },

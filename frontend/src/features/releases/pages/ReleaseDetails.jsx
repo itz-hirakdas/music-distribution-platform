@@ -1,5 +1,6 @@
 
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Music2,
@@ -16,10 +17,11 @@ import {
   AudioLines,
   FileMusic,
   Languages,
+  RefreshCw,
+  Play,
 } from "lucide-react";
-import { releases } from "../data/releases";
 
-/* Reusable components — declared outside ReleaseDetails */
+import api from "../../../services/api";
 
 function InfoItem({ label, value }) {
   return (
@@ -39,6 +41,7 @@ function Section({ icon: Icon, title, children }) {
         </div>
         <h2>{title}</h2>
       </div>
+
       <div className="detail-card-content">{children}</div>
     </section>
   );
@@ -47,7 +50,13 @@ function Section({ icon: Icon, title, children }) {
 function formatDate(date) {
   if (!date) return "Not provided";
 
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not provided";
+  }
+
+  return parsedDate.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -73,16 +82,67 @@ const statusIcon = {
 function ReleaseDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const release = releases.find((item) => item.id === id);
+  const dashboardPath = location.pathname.startsWith("/artist-pro")
+    ? "/artist-pro"
+    : "/artist";
 
-  if (!release) {
+  const [release, setRelease] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchRelease = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await api.get(`/releases/${id}`);
+
+      if (!response.success || !response.release) {
+        throw new Error(response.message || "Release not found.");
+      }
+
+      setRelease(response.release);
+    } catch (err) {
+      setError(err.message || "Unable to load release details.");
+      setRelease(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetchRelease();
+  }, [fetchRelease]);
+
+  const goBack = () => {
+    navigate(`${dashboardPath}/releases`);
+  };
+
+  if (loading) {
     return (
       <div className="release-not-found">
-        <Disc3 size={45} />
-        <h2>Release Not Found</h2>
-        <p>This release may not exist or may have been removed.</p>
-        <button onClick={() => navigate("/artist/releases")}>
+        <RefreshCw size={35} />
+        <h2>Loading Release</h2>
+        <p>Retrieving your release information...</p>
+      </div>
+    );
+  }
+
+  if (error || !release) {
+    return (
+      <div className="release-not-found">
+        <AlertCircle size={45} />
+        <h2>Unable to Load Release</h2>
+        <p>{error || "This release may not exist or may have been removed."}</p>
+
+        <button onClick={fetchRelease}>
+          <RefreshCw size={17} />
+          Try Again
+        </button>
+
+        <button onClick={goBack}>
           <ArrowLeft size={17} />
           Back to My Releases
         </button>
@@ -90,7 +150,34 @@ function ReleaseDetails() {
     );
   }
 
+  const tracks = Array.isArray(release.tracks)
+    ? release.tracks
+    : [];
+
+  const credits = release.credits || {};
+  const copyright = release.copyright || {};
+  const identifiers = release.identifiers || {};
+  const distribution = release.distribution || {};
+
+  const primaryArtists = Array.isArray(release.primaryArtists)
+    ? release.primaryArtists
+    : [];
+
+  const platforms = Array.isArray(distribution.platforms)
+    ? distribution.platforms
+    : [];
+
   const StatusIcon = statusIcon[release.status] || Clock3;
+
+  const artwork =
+    release.artwork?.signedUrl ||
+    (release.artwork?.url?.startsWith("http")
+      ? release.artwork.url
+      : "");
+
+  const editRelease = () => {
+    navigate(`${dashboardPath}/releases/${release._id}/edit`);
+  };
 
   return (
     <div className="release-details-page">
@@ -98,32 +185,37 @@ function ReleaseDetails() {
       <div className="details-topbar">
         <button
           className="details-back-btn"
-          onClick={() => navigate("/artist/releases")}
+          onClick={goBack}
         >
           <ArrowLeft size={18} />
           Back to My Releases
         </button>
 
         <span className="release-id-label">
-          Release ID: {release.id}
+          Release ID: {release.releaseCode || release._id}
         </span>
       </div>
 
       {/* HERO */}
       <div className="release-detail-hero">
         <div className="detail-hero-artwork">
-          {release.artwork ? (
-            <img src={release.artwork} alt={release.title} />
+          {artwork ? (
+            <img
+              src={artwork}
+              alt={release.title}
+            />
           ) : (
             <div className="detail-artwork-placeholder">
               <Music2 size={65} />
-              <span>PULSENOTE</span>
+              <span>APD RECORDS</span>
             </div>
           )}
         </div>
 
         <div className="detail-hero-content">
-          <span className="detail-eyebrow">RELEASE INFORMATION</span>
+          <span className="detail-eyebrow">
+            RELEASE INFORMATION
+          </span>
 
           <h1>{release.title}</h1>
 
@@ -133,15 +225,15 @@ function ReleaseDetails() {
 
           <div className="detail-artist">
             <UserRound size={16} />
-            {release.artist}
+            {release.artist || "Unknown Artist"}
           </div>
 
           <div className="detail-hero-meta">
-            <span>{release.type}</span>
+            <span>{release.type || "Release"}</span>
             <span>•</span>
-            <span>{release.genre}</span>
+            <span>{release.genre || "Genre not set"}</span>
             <span>•</span>
-            <span>{release.tracks.length} Tracks</span>
+            <span>{tracks.length} Tracks</span>
           </div>
 
           <div className="detail-hero-bottom">
@@ -149,14 +241,12 @@ function ReleaseDetails() {
               className={`release-status ${statusClass[release.status] || ""}`}
             >
               <StatusIcon size={15} />
-              {release.status}
+              {release.status || "Unknown"}
             </span>
 
             <button
               className="detail-update-btn"
-              onClick={() =>
-                navigate(`/artist/releases/${release.id}/edit`)
-              }
+              onClick={editRelease}
             >
               <Pencil size={16} />
               Update Release
@@ -172,7 +262,10 @@ function ReleaseDetails() {
         </div>
 
         <div>
-          <strong>Release Status: {release.status}</strong>
+          <strong>
+            Release Status: {release.status || "Unknown"}
+          </strong>
+
           <p>
             {release.reviewMessage ||
               (release.status === "Live"
@@ -183,12 +276,12 @@ function ReleaseDetails() {
                     ? "This release is saved as a draft and has not been submitted for review."
                     : release.status === "Rejected"
                       ? "This release requires changes before it can proceed."
-                      : "Your release is currently being reviewed by the PulseNote team.")}
+                      : "Your release is currently being reviewed by the APD Records team.")}
           </p>
         </div>
       </div>
 
-      {/* OVERVIEW */}
+      {/* ALBUM DETAILS */}
       <Section icon={Disc3} title="Album Details">
         <div className="detail-info-grid">
           <InfoItem label="Release Title" value={release.title} />
@@ -198,7 +291,10 @@ function ReleaseDetails() {
           <InfoItem label="Primary Genre" value={release.genre} />
           <InfoItem label="Sub Genre" value={release.subGenre} />
           <InfoItem label="Language" value={release.language} />
-          <InfoItem label="Release ID" value={release.id} />
+          <InfoItem
+            label="Release Code"
+            value={release.releaseCode}
+          />
         </div>
       </Section>
 
@@ -207,19 +303,27 @@ function ReleaseDetails() {
         <div className="detail-info-grid">
           <InfoItem
             label="Primary Artists"
-            value={release.credits.primaryArtists.join(", ")}
+            value={primaryArtists.join(", ")}
           />
+
+          <InfoItem
+            label="Main Artist"
+            value={release.artist}
+          />
+
           <InfoItem
             label="Composers"
-            value={release.credits.composers.join(", ")}
+            value={(credits.composers || []).join(", ")}
           />
+
           <InfoItem
             label="Lyricists"
-            value={release.credits.lyricists.join(", ")}
+            value={(credits.lyricists || []).join(", ")}
           />
+
           <InfoItem
             label="Producers"
-            value={release.credits.producers.join(", ")}
+            value={(credits.producers || []).join(", ")}
           />
         </div>
       </Section>
@@ -227,37 +331,65 @@ function ReleaseDetails() {
       {/* TRACK LIST */}
       <Section
         icon={AudioLines}
-        title={`Track Listing (${release.tracks.length})`}
+        title={`Track Listing (${tracks.length})`}
       >
-        {release.tracks.length > 0 ? (
+        {tracks.length > 0 ? (
           <div className="detail-track-list">
-            {release.tracks.map((track, index) => (
-              <div className="detail-track-item" key={track.id}>
-                <div className="detail-track-number">
-                  {String(index + 1).padStart(2, "0")}
-                </div>
+            {tracks.map((track, index) => {
+              const audioUrl =
+                track.audio?.signedUrl ||
+                (track.audio?.url?.startsWith("http")
+                  ? track.audio.url
+                  : "");
 
-                <div className="detail-track-icon">
-                  <Music2 size={19} />
-                </div>
+              return (
+                <div
+                  className="detail-track-item"
+                  key={track._id || index}
+                >
+                  <div className="detail-track-number">
+                    {String(track.trackNumber || index + 1).padStart(2, "0")}
+                  </div>
 
-                <div className="detail-track-info">
-                  <strong>{track.title}</strong>
-                  <span>
-                    {track.artist}
-                    {track.version ? ` · ${track.version}` : ""}
+                  <div className="detail-track-icon">
+                    <Music2 size={19} />
+                  </div>
+
+                  <div className="detail-track-info">
+                    <strong>{track.title}</strong>
+
+                    <span>
+                      {track.artist || release.artist}
+                      {track.version ? ` · ${track.version}` : ""}
+                    </span>
+
+                    {track.isrc && (
+                      <small>ISRC: {track.isrc}</small>
+                    )}
+                  </div>
+
+                  <div className="detail-track-duration">
+                    {track.duration || "--:--"}
+                  </div>
+
+                  <span className="detail-track-explicit">
+                    {track.explicit || "Not specified"}
                   </span>
-                </div>
 
-                <div className="detail-track-duration">
-                  {track.duration || "--:--"}
+                  {audioUrl && (
+                    <div className="detail-track-player">
+                      <audio
+                        controls
+                        preload="none"
+                        src={audioUrl}
+                      >
+                        Your browser does not support audio playback.
+                      </audio>
+                    </div>
+                  )}
                 </div>
-
-                <span className="detail-track-explicit">
-                  {track.explicit ? "Explicit" : "Clean"}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div className="detail-no-data">
@@ -267,17 +399,24 @@ function ReleaseDetails() {
         )}
       </Section>
 
-      {/* RELEASE DATES */}
+      {/* RELEASE SCHEDULE */}
       <Section icon={CalendarDays} title="Release Schedule">
         <div className="detail-info-grid">
           <InfoItem
             label="Digital Release Date"
             value={formatDate(release.releaseDate)}
           />
+
           <InfoItem
             label="Original Release Date"
             value={formatDate(release.originalReleaseDate)}
           />
+
+          <InfoItem
+            label="Preorder Date"
+            value={formatDate(release.preorderDate)}
+          />
+
           <InfoItem
             label="Submitted Date"
             value={formatDate(release.submittedAt)}
@@ -290,19 +429,22 @@ function ReleaseDetails() {
         <div className="detail-info-grid">
           <InfoItem
             label="C Line Owner"
-            value={release.copyright.cLineOwner}
+            value={copyright.cLineOwner}
           />
+
           <InfoItem
             label="C Line Year"
-            value={release.copyright.cLineYear}
+            value={copyright.cLineYear}
           />
+
           <InfoItem
             label="P Line Owner"
-            value={release.copyright.pLineOwner}
+            value={copyright.pLineOwner}
           />
+
           <InfoItem
             label="P Line Year"
-            value={release.copyright.pLineYear}
+            value={copyright.pLineYear}
           />
         </div>
       </Section>
@@ -312,11 +454,7 @@ function ReleaseDetails() {
         <div className="detail-info-grid">
           <InfoItem
             label="UPC"
-            value={release.identifiers.upc}
-          />
-          <InfoItem
-            label="ISRC"
-            value={release.identifiers.isrc}
+            value={identifiers.upc}
           />
         </div>
       </Section>
@@ -326,8 +464,9 @@ function ReleaseDetails() {
         <div className="detail-distribution-header">
           <div>
             <strong>Delivery Status</strong>
+
             <p>
-              {release.distribution.delivered
+              {distribution.delivered
                 ? "Release delivered"
                 : "Not delivered yet"}
             </p>
@@ -335,18 +474,18 @@ function ReleaseDetails() {
 
           <span
             className={
-              release.distribution.delivered
+              distribution.delivered
                 ? "delivery-indicator delivered"
                 : "delivery-indicator pending"
             }
           >
-            {release.distribution.delivered ? "Delivered" : "Pending"}
+            {distribution.delivered ? "Delivered" : "Pending"}
           </span>
         </div>
 
-        {release.distribution.platforms.length > 0 ? (
+        {platforms.length > 0 ? (
           <div className="detail-platform-list">
-            {release.distribution.platforms.map((platform) => (
+            {platforms.map((platform) => (
               <span key={platform}>{platform}</span>
             ))}
           </div>
@@ -362,9 +501,12 @@ function ReleaseDetails() {
       <div className="detail-page-footer">
         <div>
           <Languages size={16} />
-          <span>PulseNote Release Management</span>
+          <span>APD Records Release Management</span>
         </div>
-        <span>Release ID: {release.id}</span>
+
+        <span>
+          Release ID: {release.releaseCode || release._id}
+        </span>
       </div>
     </div>
   );

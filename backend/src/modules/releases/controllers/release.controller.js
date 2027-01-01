@@ -3,8 +3,10 @@ const mongoose = require("mongoose");
 const fs = require("fs/promises");
 
 const Release = require("../models/Release");
+
 const {
   uploadReleaseFile,
+  createSignedUrl,
   deleteReleaseFile,
 } = require("../services/release-storage.service");
 
@@ -17,7 +19,6 @@ function getUserId(req) {
 function generateReleaseCode() {
   const year = new Date().getFullYear();
   const random = Math.floor(100000 + Math.random() * 900000);
-
   return `APD-${year}-${random}`;
 }
 
@@ -31,7 +32,7 @@ async function cleanupTemporaryFiles(files = []) {
 
 async function cleanupStorageFiles(paths = []) {
   await Promise.all(
-    paths.map((storagePath) =>
+    paths.filter(Boolean).map((storagePath) =>
       deleteReleaseFile(storagePath).catch((error) => {
         console.error("Supabase cleanup failed:", error.message);
       })
@@ -51,7 +52,43 @@ function parseMetadata(value) {
   }
 }
 
-// Submit a release for review
+function normalizeDate(value) {
+  return value ? new Date(value) : null;
+}
+
+// Keep original Supabase paths in MongoDB.
+// Add separate signedUrl properties for frontend display/playback.
+async function addSignedUrls(release) {
+  if (!release) return release;
+
+  const result =
+    typeof release.toObject === "function"
+      ? release.toObject()
+      : { ...release };
+
+  result.artwork = {
+    ...(result.artwork || {}),
+    signedUrl: result.artwork?.url
+      ? await createSignedUrl(result.artwork.url)
+      : "",
+  };
+
+  result.tracks = await Promise.all(
+    (result.tracks || []).map(async (track) => ({
+      ...track,
+      audio: {
+        ...(track.audio || {}),
+        signedUrl: track.audio?.url
+          ? await createSignedUrl(track.audio.url)
+          : "",
+      },
+    }))
+  );
+
+  return result;
+}
+
+// CREATE RELEASE
 exports.createRelease = async (req, res, next) => {
   const temporaryFiles = Object.values(req.files || {}).flat();
   const uploadedPaths = [];
@@ -60,8 +97,6 @@ exports.createRelease = async (req, res, next) => {
     const userId = getUserId(req);
 
     if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
-      await cleanupTemporaryFiles(temporaryFiles);
-
       return res.status(401).json({
         success: false,
         message: "Authentication required.",
@@ -69,8 +104,6 @@ exports.createRelease = async (req, res, next) => {
     }
 
     if (!ARTIST_ROLES.includes(req.user.role)) {
-      await cleanupTemporaryFiles(temporaryFiles);
-
       return res.status(403).json({
         success: false,
         message: "Only artist accounts can submit releases.",
@@ -144,7 +177,6 @@ exports.createRelease = async (req, res, next) => {
 
     const normalizedArtist = artist.trim();
 
-    // Upload artwork to Supabase
     const artworkUpload = await uploadReleaseFile(
       artworkFile,
       `artists/${userId}/artwork`
@@ -152,7 +184,6 @@ exports.createRelease = async (req, res, next) => {
 
     uploadedPaths.push(artworkUpload.path);
 
-    // Upload audio files and associate them with their track metadata
     const savedTracks = [];
 
     for (let index = 0; index < tracks.length; index += 1) {
@@ -185,14 +216,21 @@ exports.createRelease = async (req, res, next) => {
       savedTracks.push({
         title: track.title.trim(),
         version: track.version || "",
-        trackNumber: Number(track.trackNumber || track.number || index + 1),
+        trackNumber: Number(
+          track.trackNumber || track.number || index + 1
+        ),
         artist: trackArtist,
         composer: track.composer.trim(),
         lyricist: track.lyricist || "",
         producer: track.producer.trim(),
         duration: track.duration || "",
         language: track.language || language || "English",
-        genre: track.genre || track.primaryGenre || primaryGenre || genre || "",
+        genre:
+          track.genre ||
+          track.primaryGenre ||
+          primaryGenre ||
+          genre ||
+          "",
         explicit: track.explicit || explicit || "Not Explicit",
         lyrics: track.lyrics || lyrics || "Yes",
         audio: {
@@ -241,9 +279,11 @@ exports.createRelease = async (req, res, next) => {
         pLineOwner: recordingOwner || "",
         pLineYear: recordingYear || "",
       },
-      releaseDate: digitalDate || releaseDate || null,
-      originalReleaseDate: originalDate || originalReleaseDate || null,
-      preorderDate: preorderDate || null,
+      releaseDate: normalizeDate(digitalDate || releaseDate),
+      originalReleaseDate: normalizeDate(
+        originalDate || originalReleaseDate
+      ),
+      preorderDate: normalizeDate(preorderDate),
       identifiers: {
         upc: upc || "",
       },
@@ -256,16 +296,15 @@ exports.createRelease = async (req, res, next) => {
       submittedAt: new Date(),
     });
 
-    await cleanupTemporaryFiles(temporaryFiles);
+    const responseRelease = await addSignedUrls(release);
 
     return res.status(201).json({
       success: true,
       message: "Release submitted successfully for review.",
-      release,
+      release: responseRelease,
     });
   } catch (error) {
     await cleanupStorageFiles(uploadedPaths);
-    await cleanupTemporaryFiles(temporaryFiles);
 
     if (
       error.message === "Release metadata is missing." ||
@@ -278,10 +317,12 @@ exports.createRelease = async (req, res, next) => {
     }
 
     next(error);
+  } finally {
+    await cleanupTemporaryFiles(temporaryFiles);
   }
 };
 
-// Get the authenticated artist's releases
+// GET ALL RELEASES BELONGING TO AUTHENTICATED ARTIST
 exports.getMyReleases = async (req, res, next) => {
   try {
     const userId = getUserId(req);
@@ -297,17 +338,21 @@ exports.getMyReleases = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .lean();
 
+    const signedReleases = await Promise.all(
+      releases.map((release) => addSignedUrls(release))
+    );
+
     return res.status(200).json({
       success: true,
-      count: releases.length,
-      releases,
+      count: signedReleases.length,
+      releases: signedReleases,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// Get one release belonging to the authenticated artist
+// GET ONE RELEASE
 exports.getReleaseById = async (req, res, next) => {
   try {
     const userId = getUserId(req);
@@ -339,11 +384,154 @@ exports.getReleaseById = async (req, res, next) => {
       });
     }
 
+    const signedRelease = await addSignedUrls(release);
+
     return res.status(200).json({
       success: true,
-      release,
+      release: signedRelease,
     });
   } catch (error) {
     next(error);
+  }
+};
+
+// UPDATE RELEASE
+exports.updateRelease = async (req, res, next) => {
+  const temporaryFiles = Object.values(req.files || {}).flat();
+  const uploadedPaths = [];
+
+  let oldArtworkPath = "";
+
+  try {
+    const userId = getUserId(req);
+    const { id } = req.params;
+
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required.",
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid release ID.",
+      });
+    }
+
+    const metadata = parseMetadata(req.body.metadata);
+
+    const release = await Release.findOne({
+      _id: id,
+      owner: userId,
+    });
+
+    if (!release) {
+      return res.status(404).json({
+        success: false,
+        message: "Release not found.",
+      });
+    }
+
+    // Update only fields accepted by the artist edit form.
+    const allowedFields = [
+      "title",
+      "version",
+      "artist",
+      "type",
+      "genre",
+      "subGenre",
+      "language",
+      "label",
+    ];
+
+    for (const field of allowedFields) {
+      if (metadata[field] !== undefined) {
+        release[field] = metadata[field];
+      }
+    }
+
+    if (metadata.primaryArtists !== undefined) {
+      release.primaryArtists = Array.isArray(metadata.primaryArtists)
+        ? metadata.primaryArtists
+        : [];
+    }
+
+    if (metadata.credits && typeof metadata.credits === "object") {
+      release.credits = {
+        composers: metadata.credits.composers || [],
+        lyricists: metadata.credits.lyricists || [],
+        producers: metadata.credits.producers || [],
+      };
+    }
+
+    if (metadata.copyright && typeof metadata.copyright === "object") {
+      release.copyright = {
+        cLineOwner: metadata.copyright.cLineOwner || "",
+        cLineYear: metadata.copyright.cLineYear || "",
+        pLineOwner: metadata.copyright.pLineOwner || "",
+        pLineYear: metadata.copyright.pLineYear || "",
+      };
+    }
+
+    if (metadata.releaseDate !== undefined) {
+      release.releaseDate = normalizeDate(metadata.releaseDate);
+    }
+
+    if (metadata.originalReleaseDate !== undefined) {
+      release.originalReleaseDate = normalizeDate(
+        metadata.originalReleaseDate
+      );
+    }
+
+    const artworkFile = req.files?.artwork?.[0];
+
+    if (artworkFile) {
+      const artworkUpload = await uploadReleaseFile(
+        artworkFile,
+        `artists/${userId}/artwork`
+      );
+
+      uploadedPaths.push(artworkUpload.path);
+      oldArtworkPath = release.artwork?.url || "";
+
+      release.artwork = {
+        url: artworkUpload.path,
+        publicId: "",
+        originalName: artworkUpload.originalName,
+      };
+    }
+
+    await release.save();
+
+    // Delete old artwork only after the new path is saved successfully.
+    if (oldArtworkPath) {
+      await cleanupStorageFiles([oldArtworkPath]);
+    }
+
+    const responseRelease = await addSignedUrls(release);
+
+    return res.status(200).json({
+      success: true,
+      message: "Release updated successfully.",
+      release: responseRelease,
+    });
+  } catch (error) {
+    await cleanupStorageFiles(uploadedPaths);
+
+    if (
+      error.message === "Release metadata is missing." ||
+      error.message === "Release metadata must contain valid JSON."
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    next(error);
+  } finally {
+    await cleanupTemporaryFiles(temporaryFiles);
   }
 };

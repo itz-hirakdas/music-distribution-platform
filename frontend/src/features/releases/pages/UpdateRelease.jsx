@@ -1,6 +1,11 @@
 
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import {
+  useNavigate,
+  useParams,
+  useLocation,
+} from "react-router-dom";
+
 import {
   ArrowLeft,
   Save,
@@ -11,52 +16,133 @@ import {
   ImagePlus,
   FileMusic,
   CheckCircle2,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 
-import { releases } from "../data/releases";
+import api from "../../../services/api";
+
+function toDateInput(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toISOString().slice(0, 10);
+}
+
+function toList(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function splitNames(value) {
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 function UpdateRelease() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const release = releases.find((item) => String(item.id) === String(id));
+  const dashboardPath = location.pathname.startsWith("/artist-pro")
+    ? "/artist-pro"
+    : "/artist";
 
-  const [formData, setFormData] = useState(() =>
-    release
-      ? {
-          ...release,
-          credits: {
-            ...release.credits,
-          },
-          copyright: {
-            ...release.copyright,
-          },
-          artwork: release.artwork || "",
-        }
-      : null
-  );
+  const [formData, setFormData] = useState(null);
+  const [artworkFile, setArtworkFile] = useState(null);
+  const [artworkPreview, setArtworkPreview] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const [artworkPreview, setArtworkPreview] = useState(
-    release?.artwork || ""
-  );
+  const fetchRelease = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-  if (!release || !formData) {
-    return (
-      <div className="update-not-found">
-        <h2>Release Not Found</h2>
-        <p>The release you are trying to update does not exist.</p>
-        <button onClick={() => navigate("/artist/releases")}>
-          Back to My Releases
-        </button>
-      </div>
-    );
-  }
+      const response = await api.get(`/releases/${id}`);
+
+      if (!response.success || !response.release) {
+        throw new Error(response.message || "Release not found.");
+      }
+
+      const release = response.release;
+
+      setFormData({
+        title: release.title || "",
+        version: release.version || "",
+        artist: release.artist || "",
+        type: release.type || "Single",
+        genre: release.genre || "",
+        subGenre: release.subGenre || "",
+        language: release.language || "",
+        label: release.label || "",
+
+        primaryArtists: toList(release.primaryArtists),
+
+        credits: {
+          composers: toList(release.credits?.composers),
+          lyricists: toList(release.credits?.lyricists),
+          producers: toList(release.credits?.producers),
+        },
+
+        copyright: {
+          cLineOwner: release.copyright?.cLineOwner || "",
+          cLineYear: release.copyright?.cLineYear || "",
+          pLineOwner: release.copyright?.pLineOwner || "",
+          pLineYear: release.copyright?.pLineYear || "",
+        },
+
+        releaseDate: toDateInput(release.releaseDate),
+        originalReleaseDate: toDateInput(
+          release.originalReleaseDate
+        ),
+      });
+
+      setArtworkPreview(
+        release.artwork?.signedUrl ||
+        (release.artwork?.url?.startsWith("http")
+          ? release.artwork.url
+          : "")
+      );
+
+      setArtworkFile(null);
+    } catch (err) {
+      setError(err.message || "Unable to load release.");
+      setFormData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetchRelease();
+  }, [fetchRelease]);
+
+  useEffect(() => {
+    return () => {
+      if (artworkPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(artworkPreview);
+      }
+    };
+  }, [artworkPreview]);
+
+  const goBack = () => {
+    navigate(`${dashboardPath}/releases/${id}`);
+  };
 
   const updateField = (field, value) => {
     setFormData((previous) => ({
       ...previous,
       [field]: value,
     }));
+
+    setSuccess("");
   };
 
   const updateCredit = (field, value) => {
@@ -67,6 +153,8 @@ function UpdateRelease() {
         [field]: value,
       },
     }));
+
+    setSuccess("");
   };
 
   const updateCopyright = (field, value) => {
@@ -77,6 +165,8 @@ function UpdateRelease() {
         [field]: value,
       },
     }));
+
+    setSuccess("");
   };
 
   const handleArtworkChange = (event) => {
@@ -85,28 +175,134 @@ function UpdateRelease() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please select an image file.");
+      setError("Please select a valid image file.");
+      event.target.value = "";
       return;
     }
 
-    const previewURL = URL.createObjectURL(file);
+    if (file.size > 25 * 1024 * 1024) {
+      setError("Artwork must be smaller than 25 MB.");
+      event.target.value = "";
+      return;
+    }
 
-    setArtworkPreview(previewURL);
-    updateField("artwork", previewURL);
+    setError("");
+    setSuccess("");
+
+    setArtworkFile(file);
+    setArtworkPreview(URL.createObjectURL(file));
   };
 
-  const handleSave = () => {
-    // Demo only: this updates the page's local React state.
-    // Persistent saving will be connected to Supabase later.
-    alert("Changes are ready. Database saving will be connected later.");
+  const handleSave = async () => {
+    if (!formData) return;
+
+    if (!formData.title.trim() || !formData.artist.trim()) {
+      setError("Release title and primary artist are required.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      const metadata = {
+        title: formData.title.trim(),
+        version: formData.version,
+        artist: formData.artist.trim(),
+        type: formData.type,
+        genre: formData.genre,
+        subGenre: formData.subGenre,
+        language: formData.language,
+        label: formData.label,
+
+        primaryArtists: formData.primaryArtists,
+
+        credits: {
+          composers: formData.credits.composers,
+          lyricists: formData.credits.lyricists,
+          producers: formData.credits.producers,
+        },
+
+        copyright: {
+          cLineOwner: formData.copyright.cLineOwner,
+          cLineYear: formData.copyright.cLineYear,
+          pLineOwner: formData.copyright.pLineOwner,
+          pLineYear: formData.copyright.pLineYear,
+        },
+
+        releaseDate: formData.releaseDate || null,
+        originalReleaseDate:
+          formData.originalReleaseDate || null,
+      };
+
+      const payload = new FormData();
+
+      payload.append("metadata", JSON.stringify(metadata));
+
+      if (artworkFile) {
+        payload.append("artwork", artworkFile);
+      }
+
+      const response = await api.patchForm(
+        `/releases/${id}`,
+        payload
+      );
+
+      if (!response.success) {
+        throw new Error(response.message || "Update failed.");
+      }
+
+      setSuccess(
+        response.message || "Release updated successfully."
+      );
+
+      setArtworkFile(null);
+
+      if (response.release?.artwork?.signedUrl) {
+        setArtworkPreview(response.release.artwork.signedUrl);
+      }
+    } catch (err) {
+      setError(err.message || "Unable to save release changes.");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="update-not-found">
+        <RefreshCw size={30} />
+        <h2>Loading Release</h2>
+        <p>Retrieving your release information...</p>
+      </div>
+    );
+  }
+
+  if (!formData) {
+    return (
+      <div className="update-not-found">
+        <AlertCircle size={35} />
+        <h2>Unable to Load Release</h2>
+        <p>{error || "The release could not be found."}</p>
+
+        <button onClick={fetchRelease}>
+          Try Again
+        </button>
+
+        <button onClick={() => navigate(`${dashboardPath}/releases`)}>
+          Back to My Releases
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="update-release-page">
       <div className="update-page-header">
         <button
           className="update-back-btn"
-          onClick={() => navigate(`/artist/releases/${id}`)}
+          onClick={goBack}
         >
           <ArrowLeft size={17} />
           Back to Release
@@ -114,26 +310,65 @@ function UpdateRelease() {
 
         <div className="update-header-content">
           <div>
-            <span className="update-eyebrow">RELEASE MANAGEMENT</span>
+            <span className="update-eyebrow">
+              RELEASE MANAGEMENT
+            </span>
+
             <h1>Update Release</h1>
-            <p>Edit the information of your submitted release.</p>
+
+            <p>
+              Edit the information of your submitted release.
+            </p>
           </div>
 
-          <button className="update-save-btn" onClick={handleSave}>
-            <Save size={17} />
-            Save Changes
+          <button
+            className="update-save-btn"
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <RefreshCw size={17} />
+            ) : (
+              <Save size={17} />
+            )}
+
+            {saving ? "Saving..." : "Save Changes"}
           </button>
         </div>
       </div>
 
-      <div className="update-release-form">
+      {error && (
+        <div className="update-card">
+          <div className="update-section-heading">
+            <AlertCircle size={20} />
+            <div>
+              <h2>Update Error</h2>
+              <p>{error}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
+      {success && (
+        <div className="update-card">
+          <div className="update-section-heading">
+            <CheckCircle2 size={20} />
+            <div>
+              <h2>Changes Saved</h2>
+              <p>{success}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="update-release-form">
         {/* ALBUM DETAILS */}
         <section className="update-card">
           <div className="update-section-heading">
             <div className="update-section-icon">
               <Music2 size={19} />
             </div>
+
             <div>
               <h2>Album Details</h2>
               <p>Basic information about your release.</p>
@@ -144,8 +379,10 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Release Title</label>
               <input
-                value={formData.title || ""}
-                onChange={(e) => updateField("title", e.target.value)}
+                value={formData.title}
+                onChange={(e) =>
+                  updateField("title", e.target.value)
+                }
                 placeholder="Enter release title"
               />
             </div>
@@ -153,8 +390,10 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Version</label>
               <input
-                value={formData.version || ""}
-                onChange={(e) => updateField("version", e.target.value)}
+                value={formData.version}
+                onChange={(e) =>
+                  updateField("version", e.target.value)
+                }
                 placeholder="e.g. Original Mix"
               />
             </div>
@@ -162,8 +401,10 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Primary Artist</label>
               <input
-                value={formData.artist || ""}
-                onChange={(e) => updateField("artist", e.target.value)}
+                value={formData.artist}
+                onChange={(e) =>
+                  updateField("artist", e.target.value)
+                }
                 placeholder="Artist name"
               />
             </div>
@@ -171,20 +412,24 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Release Type</label>
               <select
-                value={formData.type || "Single"}
-                onChange={(e) => updateField("type", e.target.value)}
+                value={formData.type}
+                onChange={(e) =>
+                  updateField("type", e.target.value)
+                }
               >
-                <option>Single</option>
-                <option>EP</option>
-                <option>Album</option>
+                <option value="Single">Single</option>
+                <option value="EP">EP</option>
+                <option value="Album">Album</option>
               </select>
             </div>
 
             <div className="update-field">
               <label>Genre</label>
               <input
-                value={formData.genre || ""}
-                onChange={(e) => updateField("genre", e.target.value)}
+                value={formData.genre}
+                onChange={(e) =>
+                  updateField("genre", e.target.value)
+                }
                 placeholder="Enter genre"
               />
             </div>
@@ -192,8 +437,10 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Sub Genre</label>
               <input
-                value={formData.subGenre || ""}
-                onChange={(e) => updateField("subGenre", e.target.value)}
+                value={formData.subGenre}
+                onChange={(e) =>
+                  updateField("subGenre", e.target.value)
+                }
                 placeholder="Enter sub genre"
               />
             </div>
@@ -201,8 +448,10 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Language</label>
               <input
-                value={formData.language || ""}
-                onChange={(e) => updateField("language", e.target.value)}
+                value={formData.language}
+                onChange={(e) =>
+                  updateField("language", e.target.value)
+                }
                 placeholder="Release language"
               />
             </div>
@@ -210,8 +459,10 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Record Label</label>
               <input
-                value={formData.label || ""}
-                onChange={(e) => updateField("label", e.target.value)}
+                value={formData.label}
+                onChange={(e) =>
+                  updateField("label", e.target.value)
+                }
                 placeholder="Record label"
               />
             </div>
@@ -224,6 +475,7 @@ function UpdateRelease() {
             <div className="update-section-icon">
               <Users size={19} />
             </div>
+
             <div>
               <h2>Artists & Credits</h2>
               <p>Update the artist and publishing information.</p>
@@ -234,11 +486,11 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Primary Artists</label>
               <input
-                value={(formData.credits.primaryArtists || []).join(", ")}
+                value={formData.primaryArtists.join(", ")}
                 onChange={(e) =>
-                  updateCredit(
+                  updateField(
                     "primaryArtists",
-                    e.target.value.split(",").map((item) => item.trim()).filter(Boolean)
+                    splitNames(e.target.value)
                   )
                 }
                 placeholder="Separate names with commas"
@@ -248,11 +500,11 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Composers</label>
               <input
-                value={(formData.credits.composers || []).join(", ")}
+                value={formData.credits.composers.join(", ")}
                 onChange={(e) =>
                   updateCredit(
                     "composers",
-                    e.target.value.split(",").map((item) => item.trim()).filter(Boolean)
+                    splitNames(e.target.value)
                   )
                 }
                 placeholder="Composer names"
@@ -262,11 +514,11 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Lyricists</label>
               <input
-                value={(formData.credits.lyricists || []).join(", ")}
+                value={formData.credits.lyricists.join(", ")}
                 onChange={(e) =>
                   updateCredit(
                     "lyricists",
-                    e.target.value.split(",").map((item) => item.trim()).filter(Boolean)
+                    splitNames(e.target.value)
                   )
                 }
                 placeholder="Lyricist names"
@@ -276,11 +528,11 @@ function UpdateRelease() {
             <div className="update-field">
               <label>Producers</label>
               <input
-                value={(formData.credits.producers || []).join(", ")}
+                value={formData.credits.producers.join(", ")}
                 onChange={(e) =>
                   updateCredit(
                     "producers",
-                    e.target.value.split(",").map((item) => item.trim()).filter(Boolean)
+                    splitNames(e.target.value)
                   )
                 }
                 placeholder="Producer names"
@@ -295,6 +547,7 @@ function UpdateRelease() {
             <div className="update-section-icon">
               <CalendarDays size={19} />
             </div>
+
             <div>
               <h2>Release Schedule</h2>
               <p>Manage the release dates.</p>
@@ -306,8 +559,10 @@ function UpdateRelease() {
               <label>Digital Release Date</label>
               <input
                 type="date"
-                value={formData.releaseDate || ""}
-                onChange={(e) => updateField("releaseDate", e.target.value)}
+                value={formData.releaseDate}
+                onChange={(e) =>
+                  updateField("releaseDate", e.target.value)
+                }
               />
             </div>
 
@@ -315,9 +570,12 @@ function UpdateRelease() {
               <label>Original Release Date</label>
               <input
                 type="date"
-                value={formData.originalReleaseDate || ""}
+                value={formData.originalReleaseDate}
                 onChange={(e) =>
-                  updateField("originalReleaseDate", e.target.value)
+                  updateField(
+                    "originalReleaseDate",
+                    e.target.value
+                  )
                 }
               />
             </div>
@@ -330,9 +588,12 @@ function UpdateRelease() {
             <div className="update-section-icon">
               <Copyright size={19} />
             </div>
+
             <div>
               <h2>Copyright Information</h2>
-              <p>Update your sound recording and composition copyright.</p>
+              <p>
+                Update your sound recording and composition copyright.
+              </p>
             </div>
           </div>
 
@@ -340,7 +601,7 @@ function UpdateRelease() {
             <div className="update-field">
               <label>© Copyright Owner</label>
               <input
-                value={formData.copyright.cLineOwner || ""}
+                value={formData.copyright.cLineOwner}
                 onChange={(e) =>
                   updateCopyright("cLineOwner", e.target.value)
                 }
@@ -354,7 +615,7 @@ function UpdateRelease() {
                 type="number"
                 min="1900"
                 max="2100"
-                value={formData.copyright.cLineYear || ""}
+                value={formData.copyright.cLineYear}
                 onChange={(e) =>
                   updateCopyright("cLineYear", e.target.value)
                 }
@@ -364,7 +625,7 @@ function UpdateRelease() {
             <div className="update-field">
               <label>℗ Sound Recording Owner</label>
               <input
-                value={formData.copyright.pLineOwner || ""}
+                value={formData.copyright.pLineOwner}
                 onChange={(e) =>
                   updateCopyright("pLineOwner", e.target.value)
                 }
@@ -378,7 +639,7 @@ function UpdateRelease() {
                 type="number"
                 min="1900"
                 max="2100"
-                value={formData.copyright.pLineYear || ""}
+                value={formData.copyright.pLineYear}
                 onChange={(e) =>
                   updateCopyright("pLineYear", e.target.value)
                 }
@@ -393,6 +654,7 @@ function UpdateRelease() {
             <div className="update-section-icon">
               <ImagePlus size={19} />
             </div>
+
             <div>
               <h2>Release Artwork</h2>
               <p>Replace your existing cover artwork.</p>
@@ -402,7 +664,10 @@ function UpdateRelease() {
           <div className="update-artwork-area">
             <div className="update-artwork-preview">
               {artworkPreview ? (
-                <img src={artworkPreview} alt="Release artwork preview" />
+                <img
+                  src={artworkPreview}
+                  alt="Release artwork preview"
+                />
               ) : (
                 <div className="update-artwork-placeholder">
                   <FileMusic size={35} />
@@ -413,11 +678,15 @@ function UpdateRelease() {
 
             <div className="update-artwork-controls">
               <h3>Upload New Artwork</h3>
-              <p>Choose a replacement cover image for this release.</p>
+
+              <p>
+                Choose a replacement cover image for this release.
+              </p>
 
               <label className="update-artwork-upload">
                 <ImagePlus size={17} />
                 Choose Image
+
                 <input
                   type="file"
                   accept="image/*"
@@ -429,6 +698,10 @@ function UpdateRelease() {
               <span className="update-artwork-note">
                 Recommended: 3000 × 3000 px, RGB, under 25 MB.
               </span>
+
+              {artworkFile && (
+                <p>{artworkFile.name}</p>
+              )}
             </div>
           </div>
         </section>
@@ -437,14 +710,24 @@ function UpdateRelease() {
         <div className="update-bottom-actions">
           <button
             className="update-cancel-btn"
-            onClick={() => navigate(`/artist/releases/${id}`)}
+            onClick={goBack}
+            disabled={saving}
           >
             Cancel
           </button>
 
-          <button className="update-save-btn" onClick={handleSave}>
-            <CheckCircle2 size={17} />
-            Save Changes
+          <button
+            className="update-save-btn"
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <RefreshCw size={17} />
+            ) : (
+              <CheckCircle2 size={17} />
+            )}
+
+            {saving ? "Saving Changes..." : "Save Changes"}
           </button>
         </div>
       </div>

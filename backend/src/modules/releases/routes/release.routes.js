@@ -8,6 +8,7 @@ const {
   createRelease,
   getMyReleases,
   getReleaseById,
+  updateRelease,
 } = require("../controllers/release.controller");
 
 const {
@@ -29,6 +30,13 @@ router.get(
   "/my-releases",
   authorize("artist", "artist_pro"),
   getMyReleases
+);
+
+router.patch(
+  "/:id",
+  authorize("artist", "artist_pro"),
+  uploadReleaseFiles,
+  updateRelease
 );
 
 router.get(

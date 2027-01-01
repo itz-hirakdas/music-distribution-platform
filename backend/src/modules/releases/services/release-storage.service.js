@@ -5,6 +5,8 @@ const crypto = require("crypto");
 
 const { supabase, bucketName } = require("../../../config/supabase");
 
+const SIGNED_URL_EXPIRY = 60 * 60; // 1 hour
+
 async function uploadReleaseFile(file, folder) {
   if (!file || !file.path) {
     throw new Error("Upload file is missing.");
@@ -41,6 +43,20 @@ async function uploadReleaseFile(file, folder) {
   };
 }
 
+async function createSignedUrl(storagePath) {
+  if (!storagePath) return "";
+
+  const { data, error } = await supabase.storage
+    .from(bucketName)
+    .createSignedUrl(storagePath, SIGNED_URL_EXPIRY);
+
+  if (error) {
+    throw new Error(`Supabase signed URL failed: ${error.message}`);
+  }
+
+  return data.signedUrl;
+}
+
 async function deleteReleaseFile(storagePath) {
   if (!storagePath) return;
 
@@ -55,5 +71,6 @@ async function deleteReleaseFile(storagePath) {
 
 module.exports = {
   uploadReleaseFile,
+  createSignedUrl,
   deleteReleaseFile,
 };

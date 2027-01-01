@@ -49,6 +49,10 @@ function MyReleases() {
 
       const response = await api.get("/releases/my-releases");
 
+      if (!response.success) {
+        throw new Error(response.message || "Unable to load releases.");
+      }
+
       setReleases(
         Array.isArray(response.releases) ? response.releases : []
       );
@@ -135,16 +139,32 @@ function MyReleases() {
     });
   };
 
+  // Supabase bucket is private, so use the signed URL returned by backend.
   const getArtwork = (release) => {
     if (typeof release.artwork === "string") {
-      return release.artwork;
+      return release.artwork.startsWith("http")
+        ? release.artwork
+        : "";
     }
 
-    return release.artwork?.url || "";
+    return (
+      release.artwork?.signedUrl ||
+      (release.artwork?.url?.startsWith("http")
+        ? release.artwork.url
+        : "")
+    );
   };
 
   const openRelease = (release) => {
+    if (!release._id) return;
+
     navigate(`${dashboardPath}/releases/${release._id}`);
+  };
+
+  const openEdit = (release) => {
+    if (!release._id) return;
+
+    navigate(`${dashboardPath}/releases/${release._id}/edit`);
   };
 
   return (
@@ -212,6 +232,7 @@ function MyReleases() {
         <div className="release-toolbar">
           <div className="release-search">
             <Search size={18} />
+
             <input
               type="text"
               placeholder="Search releases..."
@@ -258,9 +279,7 @@ function MyReleases() {
             <h3>Unable to load releases</h3>
             <p>{error}</p>
 
-            <button onClick={fetchReleases}>
-              Try Again
-            </button>
+            <button onClick={fetchReleases}>Try Again</button>
           </div>
         )}
 
@@ -270,28 +289,30 @@ function MyReleases() {
             {filteredReleases.length > 0 ? (
               filteredReleases.map((release) => {
                 const artwork = getArtwork(release);
+
                 const trackCount = Array.isArray(release.tracks)
                   ? release.tracks.length
                   : 0;
 
                 return (
-                  <div
-                    className="release-item"
-                    key={release._id}
-                  >
+                  <div className="release-item" key={release._id}>
                     <div
                       className="release-artwork"
                       onClick={() => openRelease(release)}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") openRelease(release);
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openRelease(release);
+                        }
                       }}
                     >
                       {artwork ? (
                         <img
                           src={artwork}
-                          alt={release.title}
+                          alt={release.title || "Release artwork"}
+                          loading="lazy"
                         />
                       ) : (
                         <div className="release-artwork-placeholder">
@@ -301,8 +322,8 @@ function MyReleases() {
                     </div>
 
                     <div className="release-main-info">
-                      <h3>{release.title}</h3>
-                      <p>{release.artist}</p>
+                      <h3>{release.title || "Untitled Release"}</h3>
+                      <p>{release.artist || "Unknown Artist"}</p>
 
                       <div className="release-meta">
                         <span>{release.type || "Release"}</span>
@@ -340,7 +361,7 @@ function MyReleases() {
                           <AlertCircle size={14} />
                         )}
 
-                        {release.status}
+                        {release.status || "Unknown"}
                       </span>
                     </div>
 
@@ -382,9 +403,7 @@ function MyReleases() {
                             <button
                               onClick={() => {
                                 setOpenMenu(null);
-                                navigate(
-                                  `${dashboardPath}/releases/${release._id}/edit`
-                                );
+                                openEdit(release);
                               }}
                             >
                               <Pencil size={16} />
