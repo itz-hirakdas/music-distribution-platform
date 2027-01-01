@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
+const mongoose = require('mongoose');
 
 const authRoutes = require('./modules/auth/routes/auth.routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
@@ -23,26 +24,28 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// TEMPORARY REQUEST LOGGER
+// Request logger
 app.use((req, res, next) => {
   console.log(`[REQUEST] ${req.method} ${req.originalUrl}`);
 
   res.on('finish', () => {
-    console.log(
-      `[RESPONSE] ${req.method} ${req.originalUrl} - ${res.statusCode}`
-    );
+    console.log(`[RESPONSE] ${req.method} ${req.originalUrl} - ${res.statusCode}`);
   });
 
   next();
 });
 
-// Health check
+// API health check
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'APD Records API is running',
+  const databaseConnected = mongoose.connection.readyState === 1;
+
+  res.status(databaseConnected ? 200 : 503).json({
+    success: databaseConnected,
+    message: databaseConnected
+      ? 'APD Records API is running'
+      : 'Database connection unavailable',
     service: 'APD Records',
-    database: 'MongoDB',
+    database: databaseConnected ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString(),
   });
 });
