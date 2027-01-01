@@ -40,8 +40,23 @@ export default function Signup() {
       return;
     }
 
+    if (normalizedName.length > 80) {
+      setMessage("Your name is too long.");
+      return;
+    }
+
+    if (!normalizedEmail) {
+      setMessage("Please enter your email address.");
+      return;
+    }
+
     if (password.length < 8) {
       setMessage("Password must contain at least 8 characters.");
+      return;
+    }
+
+    if (password.length > 72) {
+      setMessage("Password is too long.");
       return;
     }
 
@@ -53,35 +68,25 @@ export default function Signup() {
     try {
       setLoading(true);
 
-      await api.post("/auth/register", {
+      const response = await api.post("/auth/register", {
         name: normalizedName,
         email: normalizedEmail,
         password,
         confirmPassword,
       });
 
+      const registeredEmail =
+        response.user?.email || normalizedEmail;
+
       navigate(
-        `/verify-email?email=${encodeURIComponent(normalizedEmail)}`,
+        `/verify-email?email=${encodeURIComponent(registeredEmail)}`,
         { replace: true }
       );
     } catch (error) {
-      const errorMessage =
-        error.response?.data?.message || error.message || "";
-
-      if (
-        errorMessage.includes(
-          "account was created, but the verification email could not be sent"
-        )
-      ) {
-        navigate(
-          `/verify-email?email=${encodeURIComponent(normalizedEmail)}`,
-          { replace: true }
-        );
-        return;
-      }
-
       setMessage(
-        errorMessage || "Account creation failed. Please try again."
+        error.response?.data?.message ||
+          error.message ||
+          "Account creation failed. Please try again."
       );
     } finally {
       setLoading(false);
@@ -95,6 +100,7 @@ export default function Signup() {
           <span className="apd-auth-brand-icon">
             <Music2 size={20} />
           </span>
+
           <span>
             APD <strong>RECORDS</strong>
           </span>
@@ -190,6 +196,7 @@ export default function Signup() {
                   }}
                   autoComplete="new-password"
                   minLength={8}
+                  maxLength={72}
                   required
                   disabled={loading}
                 />
@@ -197,7 +204,9 @@ export default function Signup() {
                 <button
                   type="button"
                   className="apd-auth-eye"
-                  onClick={() => setShowPassword((previous) => !previous)}
+                  onClick={() =>
+                    setShowPassword((previous) => !previous)
+                  }
                   aria-label={
                     showPassword ? "Hide password" : "Show password"
                   }
@@ -212,7 +221,9 @@ export default function Signup() {
             </div>
 
             <div className="apd-auth-field">
-              <label htmlFor="signup-confirm">Confirm password</label>
+              <label htmlFor="signup-confirm">
+                Confirm password
+              </label>
 
               <div className="apd-auth-input-wrap">
                 <LockKeyhole size={18} />
@@ -234,7 +245,9 @@ export default function Signup() {
                 <button
                   type="button"
                   className="apd-auth-eye"
-                  onClick={() => setShowConfirm((previous) => !previous)}
+                  onClick={() =>
+                    setShowConfirm((previous) => !previous)
+                  }
                   aria-label={
                     showConfirm ? "Hide password" : "Show password"
                   }

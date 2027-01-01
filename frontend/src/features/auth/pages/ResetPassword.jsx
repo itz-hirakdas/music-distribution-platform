@@ -1,72 +1,75 @@
 
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
-  LockKeyhole,
-  Eye,
-  EyeOff,
-  CheckCircle2,
+  KeyRound,
   Music2,
   ShieldCheck,
+  Mail,
+  CheckCircle2,
 } from "lucide-react";
 
 import api from "../../../services/api";
 
 export default function ResetPassword() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
 
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const email = (searchParams.get("email") || "").trim().toLowerCase();
+
+  const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSubmit(event) {
+  async function handleVerify(event) {
     event.preventDefault();
     setError("");
 
-    if (!token) {
-      setError("Your password reset link is invalid or missing.");
+    if (!email) {
+      setError("Email address is missing. Please request a new reset code.");
       return;
     }
 
-    if (password.length < 8 || password.length > 72) {
-      setError("Password must contain between 8 and 72 characters.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Your passwords do not match.");
+    if (!/^\d{6}$/.test(otp)) {
+      setError("Please enter the complete 6-digit verification code.");
       return;
     }
 
     try {
       setLoading(true);
 
-      const response = await api.post("/auth/reset-password", {
-        token,
-        password,
-        confirmPassword,
-      });
+      // This endpoint must be implemented in the backend.
+      const response = await api.post(
+        "/auth/verify-password-reset-otp",
+        {
+          email,
+          otp,
+        }
+      );
 
-      if (response?.success === true) {
-        setSuccess(true);
-        setPassword("");
-        setConfirmPassword("");
-        setError("");
-      } else {
-        setError(response?.message || "Unable to reset your password.");
+      if (!response?.success || !response?.resetToken) {
+        throw new Error(
+          response?.message || "Unable to verify your code."
+        );
       }
+
+      // Move to Step 2 after successful OTP verification.
+      navigate(
+        `/change-password?email=${encodeURIComponent(email)}`,
+        {
+          state: {
+            resetToken: response.resetToken,
+          },
+          replace: true,
+        }
+      );
     } catch (err) {
       setError(
         err.response?.data?.message ||
           err.message ||
-          "This reset link is invalid or expired. Please request a new one."
+          "Invalid or expired verification code."
       );
     } finally {
       setLoading(false);
@@ -93,185 +96,125 @@ export default function ResetPassword() {
 
       <section className="apd-auth-layout apd-auth-reset-layout">
         <div className="apd-auth-card apd-auth-reset-card">
-          {success ? (
-            <>
-              <div className="apd-auth-card-heading">
-                <div className="apd-auth-card-icon apd-auth-success-icon">
-                  <CheckCircle2 size={23} />
-                </div>
+          <div className="apd-auth-card-heading">
+            <div className="apd-auth-card-icon">
+              <ShieldCheck size={22} />
+            </div>
 
-                <div className="apd-auth-card-kicker">
-                  PASSWORD UPDATED
-                </div>
+            <div className="apd-auth-card-kicker">
+              ACCOUNT RECOVERY · STEP 1 OF 2
+            </div>
 
-                <h1>Password changed!</h1>
+            <h1>Verify your email</h1>
 
-                <p>
-                  Your password has been updated successfully.
-                  You can now sign in using your new password.
-                </p>
-              </div>
+            <p>
+              First, verify your identity using the six-digit
+              verification code sent to your registered email.
+            </p>
+          </div>
 
-              <div className="apd-auth-message apd-auth-success">
-                <CheckCircle2 size={19} />
-                Your account is ready for secure access.
-              </div>
+          <div className="apd-auth-message">
+            <Mail size={17} />
+            <span>
+              Verification code sent to <strong>{email || "your email"}</strong>
+            </span>
+          </div>
 
-              <Link
-                to="/login"
-                className="apd-auth-submit apd-auth-submit-link"
-              >
-                Continue to login
-                <ArrowRight size={18} />
-              </Link>
+          <div className="apd-auth-message">
+            <CheckCircle2 size={17} />
+            <span>Step 1: Email verification</span>
+          </div>
 
-              <div className="apd-auth-security">
-                <ShieldCheck size={15} />
-                Secure account access
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="apd-auth-card-heading">
-                <div className="apd-auth-card-icon">
-                  <LockKeyhole size={22} />
-                </div>
+          <div
+            style={{
+              display: "flex",
+              gap: "8px",
+              margin: "18px 0 24px",
+            }}
+          >
+            <div
+              style={{
+                height: "5px",
+                flex: 1,
+                borderRadius: "10px",
+                background: "#fff",
+              }}
+            />
+            <div
+              style={{
+                height: "5px",
+                flex: 1,
+                borderRadius: "10px",
+                background: "rgba(255,255,255,0.15)",
+              }}
+            />
+          </div>
 
-                <div className="apd-auth-card-kicker">
-                  ACCOUNT RECOVERY
-                </div>
-
-                <h1>Reset password</h1>
-
-                <p>
-                  Create a new password for your APD RECORDS account.
-                </p>
-              </div>
-
-              {!token && (
-                <div className="apd-auth-message apd-auth-error" role="alert">
-                  Your reset link is missing. Please request a new one.
-                </div>
-              )}
-
-              {error && (
-                <div className="apd-auth-message apd-auth-error" role="alert">
-                  {error}
-                </div>
-              )}
-
-              <form className="apd-auth-form" onSubmit={handleSubmit}>
-                <div className="apd-auth-field">
-                  <label htmlFor="reset-password">New password</label>
-
-                  <div className="apd-auth-input-wrap">
-                    <LockKeyhole size={18} />
-
-                    <input
-                      id="reset-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter new password"
-                      value={password}
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        setError("");
-                      }}
-                      autoComplete="new-password"
-                      minLength={8}
-                      maxLength={72}
-                      required
-                      disabled={!token || loading}
-                    />
-
-                    <button
-                      type="button"
-                      className="apd-auth-eye"
-                      onClick={() => setShowPassword((value) => !value)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? (
-                        <EyeOff size={18} />
-                      ) : (
-                        <Eye size={18} />
-                      )}
-                    </button>
-                  </div>
-
-                  <span className="apd-auth-field-hint">
-                    Use 8–72 characters.
-                  </span>
-                </div>
-
-                <div className="apd-auth-field">
-                  <label htmlFor="confirm-reset-password">
-                    Confirm new password
-                  </label>
-
-                  <div className="apd-auth-input-wrap">
-                    <LockKeyhole size={18} />
-
-                    <input
-                      id="confirm-reset-password"
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Re-enter new password"
-                      value={confirmPassword}
-                      onChange={(event) => {
-                        setConfirmPassword(event.target.value);
-                        setError("");
-                      }}
-                      autoComplete="new-password"
-                      minLength={8}
-                      maxLength={72}
-                      required
-                      disabled={!token || loading}
-                    />
-
-                    <button
-                      type="button"
-                      className="apd-auth-eye"
-                      onClick={() =>
-                        setShowConfirmPassword((value) => !value)
-                      }
-                      aria-label={
-                        showConfirmPassword ? "Hide password" : "Show password"
-                      }
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff size={18} />
-                      ) : (
-                        <Eye size={18} />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="apd-auth-submit"
-                  disabled={!token || loading}
-                >
-                  {loading ? (
-                    "Updating password..."
-                  ) : (
-                    <>
-                      Update password
-                      <ArrowRight size={18} />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              <div className="apd-auth-switch">
-                Need another reset link?{" "}
-                <Link to="/forgot-password">Request a new link</Link>
-              </div>
-
-              <div className="apd-auth-security">
-                <ShieldCheck size={15} />
-                Secure password recovery
-              </div>
-            </>
+          {error && (
+            <div className="apd-auth-message apd-auth-error" role="alert">
+              {error}
+            </div>
           )}
+
+          <form className="apd-auth-form" onSubmit={handleVerify}>
+            <div className="apd-auth-field">
+              <label htmlFor="reset-otp">
+                6-digit verification code
+              </label>
+
+              <div className="apd-auth-input-wrap">
+                <KeyRound size={18} />
+
+                <input
+                  id="reset-otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="Enter 6-digit code"
+                  value={otp}
+                  onChange={(event) => {
+                    setOtp(
+                      event.target.value.replace(/\D/g, "").slice(0, 6)
+                    );
+                    setError("");
+                  }}
+                  maxLength={6}
+                  required
+                  disabled={!email || loading}
+                  autoFocus
+                />
+              </div>
+
+              <span className="apd-auth-field-hint">
+                Your verification code expires in 5 minutes.
+              </span>
+            </div>
+
+            <button
+              type="submit"
+              className="apd-auth-submit"
+              disabled={!email || loading || otp.length !== 6}
+            >
+              {loading ? (
+                "Verifying..."
+              ) : (
+                <>
+                  Verify and continue
+                  <ArrowRight size={18} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="apd-auth-switch">
+            Didn't receive a code?{" "}
+            <Link to="/forgot-password">Request another code</Link>
+          </div>
+
+          <div className="apd-auth-security">
+            <ShieldCheck size={15} />
+            Secure password recovery
+          </div>
         </div>
       </section>
 

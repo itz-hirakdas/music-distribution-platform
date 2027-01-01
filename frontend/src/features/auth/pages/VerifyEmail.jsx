@@ -1,16 +1,17 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Mail,
-  RefreshCw,
   Music2,
   ShieldCheck,
   Disc3,
   MailCheck,
+  LockKeyhole,
+  LoaderCircle,
 } from "lucide-react";
 
 import api from "../../../services/api";
@@ -18,98 +19,63 @@ import api from "../../../services/api";
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
 
-  const token = searchParams.get("token");
-  const email = searchParams.get("email") || "";
+  const email = (searchParams.get("email") || "").trim().toLowerCase();
 
-  const [status, setStatus] = useState(
-    token ? "verifying" : "waiting"
-  );
-
+  const [otp, setOtp] = useState("");
+  const [status, setStatus] = useState("waiting");
   const [message, setMessage] = useState("");
 
-  const [resendEmail, setResendEmail] = useState(email);
-  const [resending, setResending] = useState(false);
-  const [resendMessage, setResendMessage] = useState("");
-  const [resendError, setResendError] = useState(false);
-
-  const verificationRequest = useRef(null);
-
-  useEffect(() => {
-    if (!token) return;
-
-    let active = true;
-
-    async function verify() {
-      try {
-        if (!verificationRequest.current) {
-          verificationRequest.current = api.get(
-            `/auth/verify-email?token=${encodeURIComponent(token)}`
-          );
-        }
-
-        const response = await verificationRequest.current;
-
-        if (active) {
-          setStatus("success");
-          setMessage(
-            response.message ||
-              "Your email has been verified successfully."
-          );
-        }
-      } catch (error) {
-        if (active) {
-          setStatus("error");
-          setMessage(
-            error.response?.data?.message ||
-              error.message ||
-              "This verification link is invalid or has expired."
-          );
-        }
-      }
-    }
-
-    verify();
-
-    return () => {
-      active = false;
-    };
-  }, [token]);
-
-  async function handleResend(event) {
+  async function handleVerify(event) {
     event.preventDefault();
 
-    setResendMessage("");
-    setResendError(false);
-
-    const normalizedEmail = resendEmail.trim().toLowerCase();
-
-    if (!normalizedEmail) {
-      setResendMessage("Please enter your email address.");
-      setResendError(true);
+    if (!email) {
+      setStatus("error");
+      setMessage(
+        "Your email address is missing. Please return to registration or contact support."
+      );
       return;
     }
 
-    try {
-      setResending(true);
+    if (!/^\d{6}$/.test(otp)) {
+      setStatus("error");
+      setMessage("Please enter your complete 6-digit verification code.");
+      return;
+    }
 
-      const response = await api.post("/auth/resend-verification", {
-        email: normalizedEmail,
+    setStatus("verifying");
+    setMessage("");
+
+    try {
+      const response = await api.post("/auth/verify-email", {
+        email,
+        otp,
       });
 
-      setResendMessage(
+      setStatus("success");
+      setMessage(
         response.message ||
-          "If an unverified account exists, a verification email will be sent."
+          "Your email has been verified successfully."
       );
-    } catch (error) {
-      setResendError(true);
 
-      setResendMessage(
+      setOtp("");
+    } catch (error) {
+      setStatus("error");
+      setMessage(
         error.response?.data?.message ||
           error.message ||
-          "Unable to resend the verification email. Please try again."
+          "Verification failed. Please check your code and try again."
       );
-    } finally {
-      setResending(false);
+    }
+  }
+
+  function handleOtpChange(event) {
+    const value = event.target.value.replace(/\D/g, "").slice(0, 6);
+
+    setOtp(value);
+
+    if (status === "error") {
+      setStatus("waiting");
+      setMessage("");
     }
   }
 
@@ -198,35 +164,7 @@ export default function VerifyEmail() {
         </div>
 
         <div className="apd-auth-card apd-auth-verify-card">
-          {status === "verifying" && (
-            <>
-              <div className="apd-auth-card-heading">
-                <div className="apd-auth-card-icon apd-auth-loading-icon">
-                  <RefreshCw size={22} className="apd-auth-spin" />
-                </div>
-
-                <div className="apd-auth-card-kicker">
-                  PLEASE WAIT
-                </div>
-
-                <h2>Verifying your email</h2>
-
-                <p>
-                  We're confirming your email address and activating
-                  your APD RECORDS account.
-                </p>
-              </div>
-
-              <div className="apd-auth-message apd-auth-notice">
-                <RefreshCw size={17} className="apd-auth-spin" />
-                <span>
-                  Please keep this page open while verification is in progress.
-                </span>
-              </div>
-            </>
-          )}
-
-          {status === "success" && (
+          {status === "success" ? (
             <>
               <div className="apd-auth-card-heading">
                 <div className="apd-auth-card-icon apd-auth-success-icon">
@@ -247,18 +185,22 @@ export default function VerifyEmail() {
 
               <div className="apd-auth-message apd-auth-success">
                 <CheckCircle2 size={19} />
-                <span>
-                  {message ||
-                    "Your email has been verified successfully."}
-                </span>
+                <span>{message}</span>
               </div>
 
               <Link
                 to="/login"
                 className="apd-auth-submit apd-auth-submit-link"
+                style={{
+                  color: "#ffffff",
+                  backgroundColor: "#171717",
+                  textDecoration: "none",
+                }}
               >
-                Continue to sign in
-                <ArrowRight size={18} />
+                <span style={{ color: "#ffffff" }}>
+                  Continue to sign in
+                </span>
+                <ArrowRight size={18} color="#ffffff" />
               </Link>
 
               <div className="apd-auth-security">
@@ -266,89 +208,111 @@ export default function VerifyEmail() {
                 Your account is ready for secure access.
               </div>
             </>
-          )}
-
-          {(status === "waiting" || status === "error") && (
+          ) : (
             <>
               <div className="apd-auth-card-heading">
                 <div className="apd-auth-card-icon">
-                  <Mail size={22} />
+                  {status === "verifying" ? (
+                    <LoaderCircle
+                      size={23}
+                      className="apd-auth-spin"
+                    />
+                  ) : (
+                    <Mail size={22} />
+                  )}
                 </div>
 
                 <div className="apd-auth-card-kicker">
-                  {status === "error"
+                  {status === "verifying"
+                    ? "PLEASE WAIT"
+                    : status === "error"
                     ? "VERIFICATION ISSUE"
                     : "ALMOST THERE"}
                 </div>
 
                 <h2>
-                  {status === "error"
-                    ? "Verification unsuccessful"
+                  {status === "verifying"
+                    ? "Verifying your email"
+                    : status === "error"
+                    ? "Check your verification"
                     : "Check your inbox"}
                 </h2>
 
                 <p>
-                  {status === "error"
-                    ? message
-                    : "We've created your account. Open the verification link sent to your email address to activate your account."}
+                  {status === "verifying"
+                    ? "We're confirming your email address and activating your APD RECORDS account."
+                    : "Enter the 6-digit verification code we sent to your registered email address."}
                 </p>
               </div>
 
-              <form
-                onSubmit={handleResend}
-                className="apd-auth-form"
-              >
+              {email ? (
+                <div className="apd-auth-message apd-auth-notice">
+                  <Mail size={17} />
+                  <span>{email}</span>
+                </div>
+              ) : (
+                <div className="apd-auth-message apd-auth-error">
+                  <Mail size={17} />
+                  <span>
+                    Email address missing. Please return to registration.
+                  </span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerify}>
                 <div className="apd-auth-field">
-                  <label htmlFor="verification-email">
-                    Email address
+                  <label htmlFor="verification-otp">
+                    EMAIL VERIFICATION CODE
                   </label>
 
                   <div className="apd-auth-input-wrap">
-                    <Mail size={18} />
+                    <LockKeyhole size={18} />
 
                     <input
-                      id="verification-email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={resendEmail}
-                      onChange={(event) => {
-                        setResendEmail(event.target.value);
-                        setResendMessage("");
-                        setResendError(false);
-                      }}
-                      autoComplete="email"
-                      maxLength={254}
+                      id="verification-otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="Enter 6-digit code"
+                      value={otp}
+                      onChange={handleOtpChange}
+                      maxLength={6}
+                      pattern="[0-9]{6}"
                       required
-                      disabled={resending}
+                      disabled={status === "verifying" || !email}
+                      autoFocus
                     />
                   </div>
                 </div>
 
-                {resendMessage && (
-                  <div
-                    className={`apd-auth-message ${
-                      resendError
-                        ? "apd-auth-error"
-                        : "apd-auth-notice"
-                    }`}
-                    role={resendError ? "alert" : "status"}
-                  >
-                    {!resendError && <CheckCircle2 size={18} />}
-                    <span>{resendMessage}</span>
+                {status === "error" && message && (
+                  <div className="apd-auth-message apd-auth-error">
+                    <Mail size={17} />
+                    <span>{message}</span>
                   </div>
                 )}
 
                 <button
-                  className="apd-auth-submit"
                   type="submit"
-                  disabled={resending}
+                  className="apd-auth-submit"
+                  disabled={
+                    status === "verifying" ||
+                    !email ||
+                    otp.length !== 6
+                  }
                 >
-                  {resending ? (
-                    "Sending verification email..."
+                  {status === "verifying" ? (
+                    <>
+                      Verifying...
+                      <LoaderCircle
+                        size={18}
+                        className="apd-auth-spin"
+                      />
+                    </>
                   ) : (
                     <>
-                      Resend verification email
-                      <RefreshCw size={17} />
+                      Verify email
+                      <ArrowRight size={18} />
                     </>
                   )}
                 </button>
@@ -368,8 +332,8 @@ export default function VerifyEmail() {
               </p>
 
               <div className="apd-auth-security">
-                <Mail size={15} />
-                Check your spam folder if you don't see the email.
+                <ShieldCheck size={15} />
+                Your verification code expires in 5 minutes.
               </div>
             </>
           )}

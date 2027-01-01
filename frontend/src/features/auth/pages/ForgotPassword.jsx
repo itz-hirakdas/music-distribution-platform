@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,8 @@ import {
 import api from "../../../services/api";
 
 export default function ForgotPassword() {
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
@@ -19,24 +21,30 @@ export default function ForgotPassword() {
   async function handleSubmit(event) {
     event.preventDefault();
 
+    const normalizedEmail = email.trim().toLowerCase();
+
     setLoading(true);
     setMessage("");
     setMessageType("");
 
     try {
       const response = await api.post("/auth/forgot-password", {
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
       });
 
       setMessage(
         response.data?.message ||
-          "If an account exists with this email, you will receive password recovery instructions."
+          "If an account exists with this email, a verification code has been sent."
       );
       setMessageType("success");
+
+      navigate(
+        `/reset-password?email=${encodeURIComponent(normalizedEmail)}`
+      );
     } catch (error) {
       setMessage(
         error.response?.data?.message ||
-          "Unable to process your request. Please try again."
+          "Unable to send the verification code. Please try again."
       );
       setMessageType("error");
     } finally {
@@ -76,8 +84,8 @@ export default function ForgotPassword() {
             <h1>Forgot password?</h1>
 
             <p>
-              Enter your registered email address. We'll send you
-              instructions to recover your account.
+              Enter your registered email address. We'll send a
+              six-digit verification code to help you reset your password.
             </p>
           </div>
 
@@ -128,10 +136,10 @@ export default function ForgotPassword() {
               disabled={loading}
             >
               {loading ? (
-                "Sending instructions..."
+                "Sending verification code..."
               ) : (
                 <>
-                  Send recovery instructions
+                  Send verification code
                   <ArrowRight size={18} />
                 </>
               )}
