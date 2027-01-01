@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 
 const authRoutes = require("./modules/auth/routes/auth.routes");
 const releaseRoutes = require("./modules/releases/routes/release.routes");
+const adminRoutes = require("./modules/admin/routes/admin.routes");
 
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 
@@ -59,6 +60,7 @@ app.get("/api/health", (req, res) => {
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/releases", releaseRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Error handling
 app.use(notFound);
