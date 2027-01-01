@@ -11,9 +11,8 @@ import {
   UserRound,
   Music2,
   ShieldCheck,
-  Disc3,
-  CheckCircle2,
 } from "lucide-react";
+
 import api from "../../../services/api";
 import "../../../styles/auth.css";
 
@@ -91,14 +90,10 @@ export default function Signup() {
 
   return (
     <main className="apd-auth-page apd-auth-signup-page">
-      <div className="apd-auth-decoration apd-auth-decoration-one" />
-      <div className="apd-auth-decoration apd-auth-decoration-two" />
-      <div className="apd-auth-grid-pattern" />
-
       <header className="apd-auth-topbar">
         <Link to="/" className="apd-auth-brand">
           <span className="apd-auth-brand-icon">
-            <Music2 size={22} />
+            <Music2 size={20} />
           </span>
           <span>
             APD <strong>RECORDS</strong>
@@ -112,78 +107,21 @@ export default function Signup() {
       </header>
 
       <section className="apd-auth-layout apd-auth-signup-layout">
-        <div className="apd-auth-intro">
-          <div className="apd-auth-eyebrow">
-            <span className="apd-auth-eyebrow-dot" />
-            YOUR JOURNEY STARTS HERE
-          </div>
-
-          <h1>
-            Make music.
-            <br />
-            Build your
-            <br />
-            <span>own legacy.</span>
-          </h1>
-
-          <p className="apd-auth-description">
-            Your talent deserves a worldwide audience. Join APD
-            RECORDS and take the next step in your independent
-            music career.
-          </p>
-
-          <div className="apd-auth-feature-list">
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <Disc3 size={19} />
-              </span>
-              <div className="apd-auth-feature-content">
-                <strong>Worldwide distribution</strong>
-                <span>Bring your releases to a global audience.</span>
-              </div>
-            </div>
-
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <ShieldCheck size={19} />
-              </span>
-              <div className="apd-auth-feature-content">
-                <strong>Your artist account</strong>
-                <span>Manage your music from one place.</span>
-              </div>
-            </div>
-
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <CheckCircle2 size={19} />
-              </span>
-              <div className="apd-auth-feature-content">
-                <strong>Simple and secure</strong>
-                <span>Protected account and email verification.</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="apd-auth-editorial-note">
-            CREATE WITHOUT LIMITS.
-          </div>
-        </div>
-
         <div className="apd-auth-card apd-auth-signup-card">
           <div className="apd-auth-card-heading">
             <div className="apd-auth-card-icon">
-              <UserRound size={21} />
+              <UserRound size={22} />
             </div>
 
             <div className="apd-auth-card-kicker">
-              JOIN THE APD COMMUNITY
+              JOIN APD RECORDS
             </div>
 
-            <h2>Create your account</h2>
+            <h1>Create your account</h1>
 
             <p>
-              Start your artist journey with APD RECORDS.
-              It only takes a moment.
+              Create your artist account and start your journey
+              with APD RECORDS.
             </p>
           </div>
 
@@ -192,7 +130,7 @@ export default function Signup() {
               <label htmlFor="signup-name">Full name</label>
 
               <div className="apd-auth-input-wrap">
-                <UserRound className="apd-auth-input-icon" size={18} />
+                <UserRound size={18} />
 
                 <input
                   id="signup-name"
@@ -216,18 +154,19 @@ export default function Signup() {
               <label htmlFor="signup-email">Email address</label>
 
               <div className="apd-auth-input-wrap">
-                <Mail className="apd-auth-input-icon" size={18} />
+                <Mail size={18} />
 
                 <input
                   id="signup-email"
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder="Enter your email address"
                   value={email}
                   onChange={(event) => {
                     setEmail(event.target.value);
                     setMessage("");
                   }}
                   autoComplete="email"
+                  maxLength={254}
                   required
                   disabled={loading}
                 />
@@ -238,7 +177,7 @@ export default function Signup() {
               <label htmlFor="signup-password">Password</label>
 
               <div className="apd-auth-input-wrap">
-                <LockKeyhole className="apd-auth-input-icon" size={18} />
+                <LockKeyhole size={18} />
 
                 <input
                   id="signup-password"
@@ -259,9 +198,15 @@ export default function Signup() {
                   type="button"
                   className="apd-auth-eye"
                   onClick={() => setShowPassword((previous) => !previous)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={
+                    showPassword ? "Hide password" : "Show password"
+                  }
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
                 </button>
               </div>
             </div>
@@ -270,7 +215,7 @@ export default function Signup() {
               <label htmlFor="signup-confirm">Confirm password</label>
 
               <div className="apd-auth-input-wrap">
-                <LockKeyhole className="apd-auth-input-icon" size={18} />
+                <LockKeyhole size={18} />
 
                 <input
                   id="signup-confirm"
@@ -290,9 +235,15 @@ export default function Signup() {
                   type="button"
                   className="apd-auth-eye"
                   onClick={() => setShowConfirm((previous) => !previous)}
-                  aria-label={showConfirm ? "Hide password" : "Show password"}
+                  aria-label={
+                    showConfirm ? "Hide password" : "Show password"
+                  }
                 >
-                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showConfirm ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
                 </button>
               </div>
             </div>
@@ -315,32 +266,27 @@ export default function Signup() {
                 "Creating account..."
               ) : (
                 <>
-                  Create artist account
+                  Create account
                   <ArrowRight size={18} />
                 </>
               )}
             </button>
           </form>
 
-          <div className="apd-auth-divider">
-            <span>ALREADY A MEMBER?</span>
-          </div>
-
-          <p className="apd-auth-switch">
+          <div className="apd-auth-switch">
             Already have an account?{" "}
             <Link to="/login">Sign in</Link>
-          </p>
+          </div>
 
           <div className="apd-auth-security">
             <ShieldCheck size={15} />
-            Your personal information is kept secure.
+            Your account information is protected.
           </div>
         </div>
       </section>
 
       <footer className="apd-auth-footer">
-        <span>© {new Date().getFullYear()} APD RECORDS.</span>
-        <span>Independent music. Worldwide reach.</span>
+        © {new Date().getFullYear()} APD RECORDS.
       </footer>
     </main>
   );

@@ -10,8 +10,6 @@ import {
   CheckCircle2,
   Music2,
   ShieldCheck,
-  Disc3,
-  KeyRound,
 } from "lucide-react";
 
 import api from "../../../services/api";
@@ -62,13 +60,12 @@ export default function ResetPassword() {
         setConfirmPassword("");
         setError("");
       } else {
-        setError(
-          response?.message || "Unable to reset your password."
-        );
+        setError(response?.message || "Unable to reset your password.");
       }
     } catch (err) {
       setError(
-        err.message ||
+        err.response?.data?.message ||
+          err.message ||
           "This reset link is invalid or expired. Please request a new one."
       );
     } finally {
@@ -78,14 +75,10 @@ export default function ResetPassword() {
 
   return (
     <main className="apd-auth-page apd-auth-reset-page">
-      <div className="apd-auth-decoration apd-auth-decoration-one" />
-      <div className="apd-auth-decoration apd-auth-decoration-two" />
-      <div className="apd-auth-grid-pattern" />
-
       <header className="apd-auth-topbar">
         <Link to="/" className="apd-auth-brand">
           <span className="apd-auth-brand-icon">
-            <Music2 size={22} />
+            <Music2 size={20} />
           </span>
           <span>
             APD <strong>RECORDS</strong>
@@ -99,63 +92,6 @@ export default function ResetPassword() {
       </header>
 
       <section className="apd-auth-layout apd-auth-reset-layout">
-        <div className="apd-auth-intro">
-          <div className="apd-auth-eyebrow">
-            <span className="apd-auth-eyebrow-dot" />
-            ACCOUNT SECURITY
-          </div>
-
-          <h1>
-            Protect your
-            <br />
-            creative
-            <br />
-            <span>identity.</span>
-          </h1>
-
-          <p className="apd-auth-description">
-            Create a new password and keep your music career,
-            releases and artist account protected.
-          </p>
-
-          <div className="apd-auth-feature-list">
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <KeyRound size={19} />
-              </span>
-              <div>
-                <strong>Choose a strong password</strong>
-                <span>Use at least 8 characters.</span>
-              </div>
-            </div>
-
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <ShieldCheck size={19} />
-              </span>
-              <div>
-                <strong>Keep your account secure</strong>
-                <span>Protect your personal artist workspace.</span>
-              </div>
-            </div>
-
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <Disc3 size={19} />
-              </span>
-              <div>
-                <strong>Return to your music</strong>
-                <span>Your next release is waiting.</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="apd-auth-editorial-note">
-            <span className="apd-auth-editorial-line" />
-            <span>YOUR MUSIC. YOUR IDENTITY. YOUR FUTURE.</span>
-          </div>
-        </div>
-
         <div className="apd-auth-card apd-auth-reset-card">
           {success ? (
             <>
@@ -165,22 +101,20 @@ export default function ResetPassword() {
                 </div>
 
                 <div className="apd-auth-card-kicker">
-                  PASSWORD RECOVERY COMPLETE
+                  PASSWORD UPDATED
                 </div>
 
-                <h2>Password updated!</h2>
+                <h1>Password changed!</h1>
 
                 <p>
-                  Your password has been changed successfully.
+                  Your password has been updated successfully.
                   You can now sign in using your new password.
                 </p>
               </div>
 
               <div className="apd-auth-message apd-auth-success">
                 <CheckCircle2 size={19} />
-                <span>
-                  Your APD RECORDS account password has been updated.
-                </span>
+                Your account is ready for secure access.
               </div>
 
               <Link
@@ -193,25 +127,24 @@ export default function ResetPassword() {
 
               <div className="apd-auth-security">
                 <ShieldCheck size={15} />
-                Your account is ready for secure access.
+                Secure account access
               </div>
             </>
           ) : (
             <>
               <div className="apd-auth-card-heading">
                 <div className="apd-auth-card-icon">
-                  <LockKeyhole size={21} />
+                  <LockKeyhole size={22} />
                 </div>
 
                 <div className="apd-auth-card-kicker">
-                  CREATE NEW CREDENTIALS
+                  ACCOUNT RECOVERY
                 </div>
 
-                <h2>Reset password</h2>
+                <h1>Reset password</h1>
 
                 <p>
-                  Choose a new password for your APD RECORDS
-                  account. Make sure it is secure and memorable.
+                  Create a new password for your APD RECORDS account.
                 </p>
               </div>
 
@@ -227,14 +160,9 @@ export default function ResetPassword() {
                 </div>
               )}
 
-              <form
-                className="apd-auth-form"
-                onSubmit={handleSubmit}
-              >
+              <form className="apd-auth-form" onSubmit={handleSubmit}>
                 <div className="apd-auth-field">
-                  <label htmlFor="reset-password">
-                    New password
-                  </label>
+                  <label htmlFor="reset-password">New password</label>
 
                   <div className="apd-auth-input-wrap">
                     <LockKeyhole size={18} />
@@ -258,12 +186,8 @@ export default function ResetPassword() {
                     <button
                       type="button"
                       className="apd-auth-eye"
-                      onClick={() =>
-                        setShowPassword((value) => !value)
-                      }
-                      aria-label={
-                        showPassword ? "Hide password" : "Show password"
-                      }
+                      onClick={() => setShowPassword((value) => !value)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? (
                         <EyeOff size={18} />
@@ -274,7 +198,7 @@ export default function ResetPassword() {
                   </div>
 
                   <span className="apd-auth-field-hint">
-                    Password must contain 8–72 characters.
+                    Use 8–72 characters.
                   </span>
                 </div>
 
@@ -288,9 +212,7 @@ export default function ResetPassword() {
 
                     <input
                       id="confirm-reset-password"
-                      type={
-                        showConfirmPassword ? "text" : "password"
-                      }
+                      type={showConfirmPassword ? "text" : "password"}
                       placeholder="Re-enter new password"
                       value={confirmPassword}
                       onChange={(event) => {
@@ -311,9 +233,7 @@ export default function ResetPassword() {
                         setShowConfirmPassword((value) => !value)
                       }
                       aria-label={
-                        showConfirmPassword
-                          ? "Hide password"
-                          : "Show password"
+                        showConfirmPassword ? "Hide password" : "Show password"
                       }
                     >
                       {showConfirmPassword ? (
@@ -341,22 +261,14 @@ export default function ResetPassword() {
                 </button>
               </form>
 
-              <div className="apd-auth-divider">
-                <span />
-                <span>NEED ANOTHER RESET LINK?</span>
-                <span />
+              <div className="apd-auth-switch">
+                Need another reset link?{" "}
+                <Link to="/forgot-password">Request a new link</Link>
               </div>
-
-              <p className="apd-auth-switch">
-                <Link to="/forgot-password">
-                  <ArrowLeft size={15} />
-                  Request a new reset link
-                </Link>
-              </p>
 
               <div className="apd-auth-security">
                 <ShieldCheck size={15} />
-                Secure password recovery by APD RECORDS.
+                Secure password recovery
               </div>
             </>
           )}
@@ -364,10 +276,7 @@ export default function ResetPassword() {
       </section>
 
       <footer className="apd-auth-footer">
-        <span>
-          © {new Date().getFullYear()} APD RECORDS.
-        </span>
-        <span>Independent music. Worldwide reach.</span>
+        © {new Date().getFullYear()} APD RECORDS.
       </footer>
     </main>
   );

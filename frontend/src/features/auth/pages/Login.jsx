@@ -8,9 +8,8 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
-  Music2,
   ShieldCheck,
-  CheckCircle2,
+  Music2,
 } from "lucide-react";
 
 import api from "../../../services/api";
@@ -69,8 +68,8 @@ export default function Login() {
     } catch (error) {
       setMessage(
         error.response?.data?.message ||
-        error.message ||
-        "Unable to sign in."
+          error.message ||
+          "Unable to sign in."
       );
       setMessageType("error");
     } finally {
@@ -110,8 +109,8 @@ export default function Login() {
     } catch (error) {
       setMessage(
         error.response?.data?.message ||
-        error.message ||
-        "Verification failed."
+          error.message ||
+          "Verification failed."
       );
       setMessageType("error");
     } finally {
@@ -159,109 +158,44 @@ export default function Login() {
   }
 
   return (
-    <main className="apd-auth-page">
-      <div className="apd-auth-decoration apd-auth-decoration-one" />
-      <div className="apd-auth-decoration apd-auth-decoration-two" />
-      <div className="apd-auth-grid-pattern" />
-
+    <main className="apd-auth-page apd-login-clean">
       <header className="apd-auth-topbar">
         <Link to="/" className="apd-auth-brand">
           <span className="apd-auth-brand-icon">
-            <Music2 size={22} />
+            <Music2 size={20} />
           </span>
-          <span>APD <strong>RECORDS</strong></span>
+          <span>
+            APD <strong>RECORDS</strong>
+          </span>
         </Link>
 
         <Link to="/" className="apd-auth-back-home">
-          <ArrowLeft size={15} />
-          Back to website
+          Back to website <ArrowRight size={15} />
         </Link>
       </header>
 
-      <section className="apd-auth-layout">
-        <div className="apd-auth-intro">
-          <div className="apd-auth-eyebrow">
-            <span className="apd-auth-eyebrow-dot" />
-            YOUR MUSIC. YOUR FUTURE.
-          </div>
-
-          <h1>
-            Welcome
-            <br />
-            back to
-            <br />
-            <span>your stage.</span>
-          </h1>
-
-          <p className="apd-auth-description">
-            Your music journey continues here. Sign in to manage
-            your releases, track your performance and grow your
-            independent music career.
-          </p>
-
-          <div className="apd-auth-feature-list">
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <Music2 size={19} />
-              </span>
-              <div>
-                <strong>Manage your releases</strong>
-                <span>Keep your music distribution organized.</span>
-              </div>
-            </div>
-
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <ShieldCheck size={19} />
-              </span>
-              <div>
-                <strong>Secure artist access</strong>
-                <span>Protected login with email verification.</span>
-              </div>
-            </div>
-
-            <div className="apd-auth-feature">
-              <span className="apd-auth-feature-icon">
-                <CheckCircle2 size={19} />
-              </span>
-              <div>
-                <strong>Your career dashboard</strong>
-                <span>Access your music and artist account.</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="apd-auth-editorial-note">
-            <span className="apd-auth-editorial-line" />
-            <span>YOUR JOURNEY. YOUR LEGACY.</span>
-          </div>
-        </div>
-
-        <div className="apd-auth-card">
+      <section className="apd-auth-layout apd-login-main">
+        <div className="apd-auth-card apd-login-card">
           <div className="apd-auth-card-heading">
             <div className="apd-auth-card-icon">
               {step === "password" ? (
-                <LockKeyhole size={21} />
+                <LockKeyhole size={22} />
               ) : (
-                <ShieldCheck size={21} />
+                <ShieldCheck size={22} />
               )}
             </div>
 
             <div className="apd-auth-card-kicker">
-              {step === "password"
-                ? "ARTIST ACCOUNT ACCESS"
-                : "SECURITY VERIFICATION"}
+              {step === "password" ? "WELCOME BACK" : "ACCOUNT VERIFICATION"}
             </div>
 
-            <h2>
-              {step === "password"
-                ? "Welcome back"
-                : "Verify your email"}
-            </h2>
+            <h1>
+              {step === "password" ? "Sign in" : "Verify your email"}
+            </h1>
 
             <p>
               {step === "password"
-                ? "Sign in to continue your music journey with APD RECORDS."
+                ? "Sign in to continue to your APD RECORDS account."
                 : `Enter the 6-digit verification code sent to ${email}.`}
             </p>
           </div>
@@ -273,11 +207,10 @@ export default function Login() {
 
                 <div className="apd-auth-input-wrap">
                   <Mail size={18} />
-
                   <input
                     id="login-email"
                     type="email"
-                    placeholder="Enter your email"
+                    placeholder="Enter your email address"
                     value={email}
                     onChange={(event) => {
                       setEmail(event.target.value);
@@ -291,14 +224,9 @@ export default function Login() {
               </div>
 
               <div className="apd-auth-field">
-                <div className="apd-auth-login-label-row">
+                <div className="apd-auth-label-row">
                   <label htmlFor="login-password">Password</label>
-                  <Link
-                    className="apd-auth-secondary"
-                    to="/forgot-password"
-                  >
-                    Forgot password?
-                  </Link>
+                  <Link to="/forgot-password">Forgot password?</Link>
                 </div>
 
                 <div className="apd-auth-input-wrap">
@@ -321,12 +249,8 @@ export default function Login() {
                   <button
                     type="button"
                     className="apd-auth-eye"
-                    onClick={() =>
-                      setShowPassword((value) => !value)
-                    }
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
                       <EyeOff size={18} />
@@ -359,8 +283,7 @@ export default function Login() {
                   "Please wait..."
                 ) : (
                   <>
-                    Sign in to your account
-                    <ArrowRight size={18} />
+                    Sign in <ArrowRight size={18} />
                   </>
                 )}
               </button>
@@ -368,12 +291,10 @@ export default function Login() {
           ) : (
             <form onSubmit={handleVerify} className="apd-auth-form">
               <div className="apd-auth-field">
-                <label htmlFor="login-otp">
-                  6-digit verification code
-                </label>
+                <label htmlFor="login-otp">Verification code</label>
 
                 <div className="apd-auth-input-wrap">
-                  <LockKeyhole size={18} />
+                  <ShieldCheck size={18} />
 
                   <input
                     id="login-otp"
@@ -384,9 +305,7 @@ export default function Login() {
                     value={otp}
                     onChange={(event) =>
                       setOtp(
-                        event.target.value
-                          .replace(/\D/g, "")
-                          .slice(0, 6)
+                        event.target.value.replace(/\D/g, "").slice(0, 6)
                       )
                     }
                     maxLength={6}
@@ -419,20 +338,14 @@ export default function Login() {
                   "Verifying..."
                 ) : (
                   <>
-                    Verify and sign in
-                    <ArrowRight size={18} />
+                    Verify and sign in <ArrowRight size={18} />
                   </>
                 )}
               </button>
 
               <button
                 type="button"
-                className="apd-auth-submit"
-                style={{
-                  background: "#ffffff",
-                  color: "#292929",
-                  borderColor: "#e5e5e5",
-                }}
+                className="apd-auth-resend"
                 onClick={handleResend}
                 disabled={loading || resending || countdown > 0}
               >
@@ -445,55 +358,31 @@ export default function Login() {
 
               <button
                 type="button"
-                className="apd-auth-secondary"
+                className="apd-auth-back-button"
                 onClick={backToLogin}
                 disabled={loading || resending}
-                style={{
-                  border: 0,
-                  background: "transparent",
-                  cursor: "pointer",
-                  padding: "8px",
-                  textAlign: "center",
-                }}
               >
-                <ArrowLeft
-                  size={14}
-                  style={{
-                    display: "inline-block",
-                    verticalAlign: "middle",
-                    marginRight: "6px",
-                  }}
-                />
+                <ArrowLeft size={15} />
                 Back to sign in
               </button>
             </form>
           )}
 
           {step === "password" && (
-            <>
-              <div className="apd-auth-divider">
-                <span />
-                <span>NEW TO APD RECORDS?</span>
-                <span />
-              </div>
-
-              <p className="apd-auth-switch">
-                Don't have an account?{" "}
-                <Link to="/signup">Create an account</Link>
-              </p>
-            </>
+            <div className="apd-auth-switch">
+              Don't have an account? <Link to="/signup">Create account</Link>
+            </div>
           )}
 
           <div className="apd-auth-security">
             <ShieldCheck size={15} />
-            Your account and personal information are protected.
+            Secure account access
           </div>
         </div>
       </section>
 
       <footer className="apd-auth-footer">
-        <span>© {new Date().getFullYear()} APD RECORDS.</span>
-        <span>Independent music. Worldwide reach.</span>
+        © {new Date().getFullYear()} APD RECORDS.
       </footer>
     </main>
   );
