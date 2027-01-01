@@ -27,7 +27,6 @@ const userSchema = new mongoose.Schema(
       minlength: 8,
     },
 
-    // APD Records account roles
     role: {
       type: String,
       enum: ['artist', 'artist_pro', 'label', 'admin'],
@@ -40,6 +39,7 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    // Legacy email-link verification fields
     emailVerificationToken: {
       type: String,
       select: false,
@@ -47,6 +47,23 @@ const userSchema = new mongoose.Schema(
 
     emailVerificationExpires: {
       type: Date,
+      select: false,
+    },
+
+    // Registration email OTP fields
+    emailVerificationOtpHash: {
+      type: String,
+      select: false,
+    },
+
+    emailVerificationOtpExpires: {
+      type: Date,
+      select: false,
+    },
+
+    emailVerificationOtpAttempts: {
+      type: Number,
+      default: 0,
       select: false,
     },
 
@@ -79,11 +96,8 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
-    isActive: {
-      type: Boolean,
-      default: true,
-    },
-
+    // Password reset OTP fields
+    // Existing field names retained for compatibility.
     passwordResetToken: {
       type: String,
       select: false,
@@ -92,6 +106,23 @@ const userSchema = new mongoose.Schema(
     passwordResetExpires: {
       type: Date,
       select: false,
+    },
+
+    passwordResetAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+
+    passwordResetSentAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
     },
 
     lastLoginAt: {

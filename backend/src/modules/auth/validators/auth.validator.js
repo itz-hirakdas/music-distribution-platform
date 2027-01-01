@@ -1,7 +1,10 @@
 ﻿
 const { z } = require('zod');
 
-// Email validation
+// ============================================
+// EMAIL VALIDATION
+// ============================================
+
 const emailSchema = z.object({
   email: z.string()
     .trim()
@@ -10,7 +13,10 @@ const emailSchema = z.object({
     .transform((value) => value.toLowerCase()),
 }).strict();
 
-// Registration validation
+// ============================================
+// REGISTRATION
+// ============================================
+
 const registerSchema = z.object({
   name: z.string()
     .trim()
@@ -36,11 +42,15 @@ const registerSchema = z.object({
   }
 );
 
-// Login validation
+// ============================================
+// LOGIN: EMAIL + PASSWORD ONLY
+// ============================================
+
 const loginSchema = z.object({
   email: z.string()
     .trim()
     .email('Enter a valid email address')
+    .max(254)
     .transform((value) => value.toLowerCase()),
 
   password: z.string()
@@ -48,8 +58,11 @@ const loginSchema = z.object({
     .max(72, 'Password is too long'),
 }).strict();
 
-// Login OTP verification
-const verifyLoginOtpSchema = z.object({
+// ============================================
+// REGISTRATION EMAIL OTP
+// ============================================
+
+const verifyEmailOtpSchema = z.object({
   email: z.string()
     .trim()
     .email('Enter a valid email address')
@@ -60,7 +73,10 @@ const verifyLoginOtpSchema = z.object({
     .regex(/^\d{6}$/, 'Enter a valid 6-digit verification code'),
 }).strict();
 
-// Forgot password validation
+// ============================================
+// FORGOT PASSWORD
+// ============================================
+
 const forgotPasswordSchema = z.object({
   email: z.string()
     .trim()
@@ -69,11 +85,34 @@ const forgotPasswordSchema = z.object({
     .transform((value) => value.toLowerCase()),
 }).strict();
 
-// Reset password validation
-const resetPasswordSchema = z.object({
-  token: z.string()
+// ============================================
+// STEP 1: VERIFY PASSWORD RESET OTP
+// ============================================
+
+const verifyPasswordResetOtpSchema = z.object({
+  email: z.string()
     .trim()
-    .min(1, 'Password reset token is required'),
+    .email('Enter a valid email address')
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+
+  otp: z.string()
+    .regex(/^\d{6}$/, 'Enter a valid 6-digit password reset code'),
+}).strict();
+
+// ============================================
+// STEP 2: SET NEW PASSWORD
+// ============================================
+
+const resetPasswordSchema = z.object({
+  email: z.string()
+    .trim()
+    .email('Enter a valid email address')
+    .max(254)
+    .transform((value) => value.toLowerCase()),
+
+  resetToken: z.string()
+    .regex(/^[a-fA-F0-9]{64}$/, 'Invalid or expired password reset session'),
 
   password: z.string()
     .min(8, 'Password must contain at least 8 characters')
@@ -88,11 +127,16 @@ const resetPasswordSchema = z.object({
   }
 );
 
+// ============================================
+// EXPORTS
+// ============================================
+
 module.exports = {
   registerSchema,
   loginSchema,
   emailSchema,
-  verifyLoginOtpSchema,
+  verifyEmailOtpSchema,
   forgotPasswordSchema,
+  verifyPasswordResetOtpSchema,
   resetPasswordSchema,
 };

@@ -6,9 +6,8 @@ const {
   verifyEmailController,
   resendVerification,
   login,
-  verifyLoginOtpController,
-  resendLoginOtpController,
   forgotPasswordController,
+  verifyPasswordResetOtpController,
   resetPasswordController,
   logout,
   getMe,
@@ -18,8 +17,9 @@ const {
   registerSchema,
   loginSchema,
   emailSchema,
-  verifyLoginOtpSchema,
+  verifyEmailOtpSchema,
   forgotPasswordSchema,
+  verifyPasswordResetOtpSchema,
   resetPasswordSchema,
 } = require('../validators/auth.validator');
 
@@ -28,40 +28,73 @@ const { protect } = require('../../../middleware/auth');
 
 const router = express.Router();
 
-// Registration
-router.post('/register', validate(registerSchema), register);
+// ============================================
+// REGISTRATION
+// ============================================
 
-// Email verification
-router.get('/verify-email', verifyEmailController);
-router.post('/resend-verification', validate(emailSchema), resendVerification);
-
-// Login with OTP
-router.post('/login', validate(loginSchema), login);
 router.post(
-  '/verify-login-otp',
-  validate(verifyLoginOtpSchema),
-  verifyLoginOtpController
+  '/register',
+  validate(registerSchema),
+  register
 );
+
 router.post(
-  '/resend-login-otp',
+  '/verify-email',
+  validate(verifyEmailOtpSchema),
+  verifyEmailController
+);
+
+router.post(
+  '/resend-verification',
   validate(emailSchema),
-  resendLoginOtpController
+  resendVerification
 );
 
-// Password recovery
+// ============================================
+// LOGIN: EMAIL + PASSWORD ONLY
+// ============================================
+
+router.post(
+  '/login',
+  validate(loginSchema),
+  login
+);
+
+// ============================================
+// PASSWORD RECOVERY: TWO STEPS
+// ============================================
+
+// Send password reset OTP
 router.post(
   '/forgot-password',
   validate(forgotPasswordSchema),
   forgotPasswordController
 );
+
+// STEP 1: Verify six-digit OTP
+router.post(
+  '/verify-password-reset-otp',
+  validate(verifyPasswordResetOtpSchema),
+  verifyPasswordResetOtpController
+);
+
+// STEP 2: Set new password using reset token
 router.post(
   '/reset-password',
   validate(resetPasswordSchema),
   resetPasswordController
 );
 
-// Session
+// ============================================
+// SESSION
+// ============================================
+
 router.post('/logout', logout);
-router.get('/me', protect, getMe);
+
+router.get(
+  '/me',
+  protect,
+  getMe
+);
 
 module.exports = router;

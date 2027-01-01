@@ -5,19 +5,18 @@ const crypto = require('node:crypto');
 const User = require('../../users/models/User');
 
 const {
-  sendVerificationEmail,
-  sendLoginOtpEmail,
-  sendPasswordResetEmail,
+  sendVerificationOtpEmail,
+  sendPasswordResetOtpEmail,
 } = require('../../../services/email.service');
 
-const VERIFICATION_EXPIRY_MS = 24 * 60 * 60 * 1000;
-const RESEND_COOLDOWN_MS = 60 * 1000;
+const VERIFICATION_OTP_EXPIRY_MS = 5 * 60 * 1000;
+const VERIFICATION_OTP_COOLDOWN_MS = 60 * 1000;
+const VERIFICATION_OTP_MAX_ATTEMPTS = 5;
 
-const LOGIN_OTP_EXPIRY_MS = 5 * 60 * 1000;
-const LOGIN_OTP_COOLDOWN_MS = 60 * 1000;
-const LOGIN_OTP_MAX_ATTEMPTS = 5;
-
-const PASSWORD_RESET_EXPIRY_MS = 60 * 60 * 1000;
+const PASSWORD_RESET_OTP_EXPIRY_MS = 5 * 60 * 1000;
+const PASSWORD_RESET_TOKEN_EXPIRY_MS = 10 * 60 * 1000;
+const PASSWORD_RESET_OTP_COOLDOWN_MS = 60 * 1000;
+const PASSWORD_RESET_OTP_MAX_ATTEMPTS = 5;
 
 function createHttpError(message, statusCode) {
   const error = new Error(message);
@@ -29,54 +28,67 @@ function hashToken(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
-function createVerificationToken() {
-  const rawToken = crypto.randomBytes(32).toString('hex');
+function compareOtp(suppliedValue, storedHash) {
+  if (
+    typeof storedHash !== 'string' ||
+    !/^[a-f0-9]{64}$/i.test(storedHash)
+  ) {
+    return false;
+  }
 
-  return {
-    rawToken,
-    hashedToken: hashToken(rawToken),
-  };
+  const suppliedHash = hashToken(String(suppliedValue));
+
+  return crypto.timingSafeEqual(
+    Buffer.from(suppliedHash, 'hex'),
+    Buffer.from(storedHash, 'hex')
+  );
 }
 
-// EMAIL VERIFICATION
+// ============================================
+// REGISTRATION EMAIL OTP
+// ============================================
 
-async function sendVerificationForUser(user) {
-  const { rawToken, hashedToken } = createVerificationToken();
-
-  user.emailVerificationToken = hashedToken;
-  user.emailVerificationExpires = new Date(
-    Date.now() + VERIFICATION_EXPIRY_MS
-  );
-
+function clearVerificationOtp(user) {
+  user.emailVerificationOtpHash = undefined;
+  user.emailVerificationOtpExpires = undefined;
+  user.emailVerificationOtpAttempts = 0;
   user.emailVerificationSentAt = undefined;
+
+  user.emailVerificationToken = undefined;
+  user.emailVerificationExpires = undefined;
+}
+
+async function sendVerificationOtp(user) {
+  const otp = crypto.randomInt(100000, 1000000).toString();
+
+  user.emailVerificationOtpHash = hashToken(otp);
+  user.emailVerificationOtpExpires = new Date(
+    Date.now() + VERIFICATION_OTP_EXPIRY_MS
+  );
+  user.emailVerificationOtpAttempts = 0;
+  user.emailVerificationSentAt = new Date();
+
+  user.emailVerificationToken = undefined;
+  user.emailVerificationExpires = undefined;
 
   await user.save();
 
-  const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173')
-    .replace(/\/+$/, '');
-
-  const verificationUrl =
-    `${clientUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
-
   try {
-    await sendVerificationEmail({
+    await sendVerificationOtpEmail({
       name: user.name,
       email: user.email,
-      verificationUrl,
+      otp,
     });
 
-    user.emailVerificationSentAt = new Date();
-    await user.save();
-
-    console.log(`Verification email sent successfully to ${user.email}`);
+    console.log(`Registration verification OTP sent to ${user.email}`);
   } catch (error) {
-    user.emailVerificationSentAt = undefined;
+    clearVerificationOtp(user);
     await user.save();
 
-    console.error('EMAIL SENDING ERROR:', error.message);
+    console.error('REGISTRATION OTP EMAIL ERROR:', error.message);
 
     throw createHttpError(
-      'Your account was created, but the verification email could not be sent. Please try resending it.',
+      'Your account was created, but the verification code could not be sent. Please request another code.',
       503
     );
   }
@@ -106,7 +118,7 @@ async function registerUser({ name, email, password }) {
     isEmailVerified: false,
   });
 
-  await sendVerificationForUser(user);
+  await sendVerificationOtp(user);
 
   return {
     id: user._id,
@@ -118,38 +130,108 @@ async function registerUser({ name, email, password }) {
   };
 }
 
-async function verifyEmail(rawToken) {
-  if (!rawToken || typeof rawToken !== 'string') {
-    throw createHttpError('Verification token is missing', 400);
-  }
+// ============================================
+// VERIFY REGISTRATION EMAIL OTP
+// ============================================
 
-  const hashedToken = hashToken(rawToken);
-
-  const user = await User.findOne({
-    emailVerificationToken: hashedToken,
-    emailVerificationExpires: { $gt: new Date() },
-    isEmailVerified: false,
-  }).select('+emailVerificationToken +emailVerificationExpires');
-
-  if (!user) {
+async function verifyEmail({ email, otp }) {
+  if (!email || !otp || !/^\d{6}$/.test(String(otp))) {
     throw createHttpError(
-      'This verification link is invalid or has expired. Please request a new one.',
+      'A valid email address and 6-digit verification code are required.',
       400
     );
   }
 
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await User.findOne({
+    email: normalizedEmail,
+    isActive: true,
+    isEmailVerified: false,
+  }).select(
+    '+emailVerificationOtpHash ' +
+    '+emailVerificationOtpExpires ' +
+    '+emailVerificationOtpAttempts'
+  );
+
+  if (!user || !user.emailVerificationOtpHash) {
+    throw createHttpError(
+      'No active email verification request was found.',
+      400
+    );
+  }
+
+  if (
+    !user.emailVerificationOtpExpires ||
+    user.emailVerificationOtpExpires.getTime() <= Date.now()
+  ) {
+    clearVerificationOtp(user);
+    await user.save();
+
+    throw createHttpError(
+      'Your verification code has expired. Please request another code.',
+      400
+    );
+  }
+
+  if (
+    user.emailVerificationOtpAttempts >= VERIFICATION_OTP_MAX_ATTEMPTS
+  ) {
+    clearVerificationOtp(user);
+    await user.save();
+
+    throw createHttpError(
+      'Too many incorrect attempts. Please request another verification code.',
+      429
+    );
+  }
+
+  const matches = compareOtp(
+    String(otp),
+    user.emailVerificationOtpHash
+  );
+
+  if (!matches) {
+    user.emailVerificationOtpAttempts += 1;
+
+    const attemptsRemaining =
+      VERIFICATION_OTP_MAX_ATTEMPTS -
+      user.emailVerificationOtpAttempts;
+
+    if (attemptsRemaining <= 0) {
+      clearVerificationOtp(user);
+    }
+
+    await user.save();
+
+    throw createHttpError(
+      attemptsRemaining > 0
+        ? `Incorrect verification code. ${attemptsRemaining} attempts remaining.`
+        : 'Too many incorrect attempts. Please request another verification code.',
+      attemptsRemaining > 0 ? 401 : 429
+    );
+  }
+
   user.isEmailVerified = true;
-  user.emailVerificationToken = undefined;
-  user.emailVerificationExpires = undefined;
-  user.emailVerificationSentAt = undefined;
+
+  clearVerificationOtp(user);
 
   await user.save();
 
+  console.log(`Email successfully verified for ${user.email}`);
+
   return {
+    id: user._id,
+    name: user.name,
     email: user.email,
+    role: user.role,
     isEmailVerified: user.isEmailVerified,
   };
 }
+
+// ============================================
+// RESEND REGISTRATION OTP
+// ============================================
 
 async function resendVerificationEmail(email) {
   const normalizedEmail = email.trim().toLowerCase();
@@ -158,7 +240,11 @@ async function resendVerificationEmail(email) {
     email: normalizedEmail,
     isEmailVerified: false,
     isActive: true,
-  }).select('+emailVerificationSentAt');
+  }).select(
+    '+emailVerificationOtpHash ' +
+    '+emailVerificationOtpExpires ' +
+    '+emailVerificationSentAt'
+  );
 
   if (!user) return;
 
@@ -166,21 +252,30 @@ async function resendVerificationEmail(email) {
     ? new Date(user.emailVerificationSentAt).getTime()
     : 0;
 
-  if (Date.now() - lastSentAt < RESEND_COOLDOWN_MS) {
-    return;
+  const timeSinceLastSent = Date.now() - lastSentAt;
+
+  if (timeSinceLastSent < VERIFICATION_OTP_COOLDOWN_MS) {
+    throw createHttpError(
+      `Please wait ${Math.ceil(
+        (VERIFICATION_OTP_COOLDOWN_MS - timeSinceLastSent) / 1000
+      )} seconds before requesting another code.`,
+      429
+    );
   }
 
-  await sendVerificationForUser(user);
+  await sendVerificationOtp(user);
 }
 
-// LOGIN STEP 1: VERIFY PASSWORD AND SEND OTP
+// ============================================
+// LOGIN: EMAIL + PASSWORD ONLY
+// ============================================
 
 async function loginUser({ email, password }) {
   const normalizedEmail = email.trim().toLowerCase();
 
   const user = await User.findOne({
     email: normalizedEmail,
-  }).select('+password +loginOtpSentAt');
+  }).select('+password');
 
   if (!user || !user.isActive) {
     throw createHttpError('Invalid email or password', 401);
@@ -202,146 +297,6 @@ async function loginUser({ email, password }) {
     );
   }
 
-  const lastSentAt = user.loginOtpSentAt
-    ? new Date(user.loginOtpSentAt).getTime()
-    : 0;
-
-  if (Date.now() - lastSentAt < LOGIN_OTP_COOLDOWN_MS) {
-    throw createHttpError(
-      'A login verification code was recently sent. Please check your email.',
-      429
-    );
-  }
-
-  const otp = crypto.randomInt(100000, 1000000).toString();
-
-  user.loginOtpHash = hashToken(otp);
-  user.loginOtpExpires = new Date(
-    Date.now() + LOGIN_OTP_EXPIRY_MS
-  );
-  user.loginOtpAttempts = 0;
-  user.loginOtpSentAt = new Date();
-
-  await user.save();
-
-  try {
-    await sendLoginOtpEmail({
-      name: user.name,
-      email: user.email,
-      otp,
-    });
-
-    console.log(`Login OTP sent to ${user.email}`);
-  } catch (error) {
-    user.loginOtpHash = undefined;
-    user.loginOtpExpires = undefined;
-    user.loginOtpAttempts = 0;
-    user.loginOtpSentAt = undefined;
-
-    await user.save();
-
-    console.error('LOGIN OTP EMAIL ERROR:', error.message);
-
-    throw createHttpError(
-      'Unable to send the login verification code. Please try again.',
-      503
-    );
-  }
-
-  return {
-    requiresOtp: true,
-    email: user.email,
-    message: 'A verification code has been sent to your email address.',
-  };
-}
-
-// LOGIN STEP 2: VERIFY OTP AND COMPLETE LOGIN
-
-async function verifyLoginOtp({ email, otp }) {
-  const normalizedEmail = email.trim().toLowerCase();
-
-  const user = await User.findOne({
-    email: normalizedEmail,
-    isActive: true,
-    isEmailVerified: true,
-  }).select(
-    '+loginOtpHash +loginOtpExpires +loginOtpAttempts'
-  );
-
-  if (!user || !user.loginOtpHash) {
-    throw createHttpError(
-      'No active login verification request was found. Please sign in again.',
-      400
-    );
-  }
-
-  if (
-    !user.loginOtpExpires ||
-    user.loginOtpExpires.getTime() <= Date.now()
-  ) {
-    user.loginOtpHash = undefined;
-    user.loginOtpExpires = undefined;
-    user.loginOtpAttempts = 0;
-    user.loginOtpSentAt = undefined;
-
-    await user.save();
-
-    throw createHttpError(
-      'Your verification code has expired. Please sign in again.',
-      400
-    );
-  }
-
-  if (user.loginOtpAttempts >= LOGIN_OTP_MAX_ATTEMPTS) {
-    user.loginOtpHash = undefined;
-    user.loginOtpExpires = undefined;
-    user.loginOtpAttempts = 0;
-    user.loginOtpSentAt = undefined;
-
-    await user.save();
-
-    throw createHttpError(
-      'Too many incorrect attempts. Please sign in again.',
-      429
-    );
-  }
-
-  const suppliedOtpHash = hashToken(String(otp));
-  const storedOtpHash = user.loginOtpHash;
-
-  const matches = crypto.timingSafeEqual(
-    Buffer.from(suppliedOtpHash, 'hex'),
-    Buffer.from(storedOtpHash, 'hex')
-  );
-
-  if (!matches) {
-    user.loginOtpAttempts += 1;
-
-    const attemptsRemaining =
-      LOGIN_OTP_MAX_ATTEMPTS - user.loginOtpAttempts;
-
-    if (attemptsRemaining <= 0) {
-      user.loginOtpHash = undefined;
-      user.loginOtpExpires = undefined;
-      user.loginOtpAttempts = 0;
-      user.loginOtpSentAt = undefined;
-    }
-
-    await user.save();
-
-    throw createHttpError(
-      attemptsRemaining > 0
-        ? `Incorrect verification code. ${attemptsRemaining} attempts remaining.`
-        : 'Too many incorrect attempts. Please sign in again.',
-      attemptsRemaining > 0 ? 401 : 429
-    );
-  }
-
-  user.loginOtpHash = undefined;
-  user.loginOtpExpires = undefined;
-  user.loginOtpAttempts = 0;
-  user.loginOtpSentAt = undefined;
-
   user.lastLoginAt = new Date();
 
   await user.save();
@@ -356,85 +311,9 @@ async function verifyLoginOtp({ email, otp }) {
   };
 }
 
-// RESEND LOGIN OTP
-
-async function resendLoginOtp(email) {
-  const normalizedEmail = email.trim().toLowerCase();
-
-  const user = await User.findOne({
-    email: normalizedEmail,
-    isActive: true,
-    isEmailVerified: true,
-  }).select(
-    '+loginOtpHash +loginOtpExpires +loginOtpSentAt'
-  );
-
-  if (!user || !user.loginOtpHash) {
-    throw createHttpError(
-      'No pending login verification was found. Please sign in again.',
-      400
-    );
-  }
-
-  const lastSentAt = user.loginOtpSentAt
-    ? new Date(user.loginOtpSentAt).getTime()
-    : 0;
-
-  const timeSinceLastSent = Date.now() - lastSentAt;
-
-  if (timeSinceLastSent < LOGIN_OTP_COOLDOWN_MS) {
-    const secondsRemaining = Math.ceil(
-      (LOGIN_OTP_COOLDOWN_MS - timeSinceLastSent) / 1000
-    );
-
-    throw createHttpError(
-      `Please wait ${secondsRemaining} seconds before requesting another code.`,
-      429
-    );
-  }
-
-  const otp = crypto.randomInt(100000, 1000000).toString();
-
-  user.loginOtpHash = hashToken(otp);
-  user.loginOtpExpires = new Date(
-    Date.now() + LOGIN_OTP_EXPIRY_MS
-  );
-  user.loginOtpAttempts = 0;
-  user.loginOtpSentAt = new Date();
-
-  await user.save();
-
-  try {
-    await sendLoginOtpEmail({
-      name: user.name,
-      email: user.email,
-      otp,
-    });
-
-    console.log(`Login OTP resent to ${user.email}`);
-  } catch (error) {
-    user.loginOtpHash = undefined;
-    user.loginOtpExpires = undefined;
-    user.loginOtpAttempts = 0;
-    user.loginOtpSentAt = undefined;
-
-    await user.save();
-
-    console.error('LOGIN OTP RESEND ERROR:', error.message);
-
-    throw createHttpError(
-      'Unable to resend the verification code. Please try again.',
-      503
-    );
-  }
-
-  return {
-    email: user.email,
-    message: 'A new verification code has been sent to your email address.',
-  };
-}
-
-// FORGOT PASSWORD: GENERATE AND SEND RESET LINK
+// ============================================
+// FORGOT PASSWORD: SEND OTP
+// ============================================
 
 async function forgotPassword(email) {
   const normalizedEmail = email.trim().toLowerCase();
@@ -443,90 +322,261 @@ async function forgotPassword(email) {
     email: normalizedEmail,
     isActive: true,
     isEmailVerified: true,
-  });
+  }).select('+passwordResetSentAt');
 
-  // Do not reveal whether an email address has an account.
   if (!user) {
     return {
       message:
-        'If an account exists with this email, password recovery instructions will be sent.',
+        'If an account exists with this email, a password recovery code will be sent.',
     };
   }
 
-  const { rawToken, hashedToken } = createVerificationToken();
+  const lastSentAt = user.passwordResetSentAt
+    ? new Date(user.passwordResetSentAt).getTime()
+    : 0;
 
-  user.passwordResetToken = hashedToken;
+  const timeSinceLastSent = Date.now() - lastSentAt;
+
+  if (timeSinceLastSent < PASSWORD_RESET_OTP_COOLDOWN_MS) {
+    throw createHttpError(
+      `Please wait ${Math.ceil(
+        (PASSWORD_RESET_OTP_COOLDOWN_MS - timeSinceLastSent) / 1000
+      )} seconds before requesting another code.`,
+      429
+    );
+  }
+
+  const otp = crypto.randomInt(100000, 1000000).toString();
+
+  user.passwordResetToken = hashToken(otp);
   user.passwordResetExpires = new Date(
-    Date.now() + PASSWORD_RESET_EXPIRY_MS
+    Date.now() + PASSWORD_RESET_OTP_EXPIRY_MS
   );
+  user.passwordResetAttempts = 0;
+  user.passwordResetSentAt = new Date();
 
   await user.save();
 
-  const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173')
-    .replace(/\/+$/, '');
-
-  const resetUrl =
-    `${clientUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
-
   try {
-    await sendPasswordResetEmail({
+    await sendPasswordResetOtpEmail({
       name: user.name,
       email: user.email,
-      resetUrl,
+      otp,
     });
 
-    console.log(`Password reset email sent to ${user.email}`);
+    console.log(`Password reset OTP sent to ${user.email}`);
   } catch (error) {
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
+    user.passwordResetAttempts = 0;
+    user.passwordResetSentAt = undefined;
 
     await user.save();
 
-    console.error('PASSWORD RESET EMAIL ERROR:', error.message);
+    console.error('PASSWORD RESET OTP EMAIL ERROR:', error.message);
 
     throw createHttpError(
-      'Unable to send password recovery instructions. Please try again later.',
+      'Unable to send the password recovery code. Please try again later.',
       503
     );
   }
 
   return {
     message:
-      'If an account exists with this email, password recovery instructions will be sent.',
+      'If an account exists with this email, a password recovery code will be sent.',
   };
 }
 
-// RESET PASSWORD: VALIDATE TOKEN AND SAVE NEW PASSWORD
+// ============================================
+// STEP 1: VERIFY PASSWORD RESET OTP
+// ============================================
 
-async function resetPassword({ token, password }) {
-  if (!token || typeof token !== 'string') {
+async function verifyPasswordResetOtp({ email, otp }) {
+  if (!email || !otp || !/^\d{6}$/.test(String(otp))) {
     throw createHttpError(
-      'Password reset token is missing or invalid.',
+      'A valid email address and 6-digit verification code are required.',
       400
     );
   }
 
-  const hashedToken = hashToken(token);
+  const normalizedEmail = email.trim().toLowerCase();
 
   const user = await User.findOne({
-    passwordResetToken: hashedToken,
-    passwordResetExpires: { $gt: new Date() },
+    email: normalizedEmail,
     isActive: true,
-  }).select('+passwordResetToken +passwordResetExpires');
+    isEmailVerified: true,
+  }).select(
+    '+passwordResetToken ' +
+    '+passwordResetExpires ' +
+    '+passwordResetAttempts'
+  );
 
-  if (!user) {
+  if (!user || !user.passwordResetToken) {
     throw createHttpError(
-      'This password reset link is invalid or has expired. Please request a new one.',
+      'No active password recovery request was found. Please request a new code.',
       400
+    );
+  }
+
+  if (
+    !user.passwordResetExpires ||
+    user.passwordResetExpires.getTime() <= Date.now()
+  ) {
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    user.passwordResetAttempts = 0;
+    user.passwordResetSentAt = undefined;
+
+    await user.save();
+
+    throw createHttpError(
+      'Your verification code has expired. Please request a new code.',
+      400
+    );
+  }
+
+  if (
+    user.passwordResetAttempts >= PASSWORD_RESET_OTP_MAX_ATTEMPTS
+  ) {
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    user.passwordResetAttempts = 0;
+    user.passwordResetSentAt = undefined;
+
+    await user.save();
+
+    throw createHttpError(
+      'Too many incorrect attempts. Please request a new recovery code.',
+      429
+    );
+  }
+
+  const matches = compareOtp(
+    String(otp),
+    user.passwordResetToken
+  );
+
+  if (!matches) {
+    user.passwordResetAttempts += 1;
+
+    const attemptsRemaining =
+      PASSWORD_RESET_OTP_MAX_ATTEMPTS -
+      user.passwordResetAttempts;
+
+    if (attemptsRemaining <= 0) {
+      user.passwordResetToken = undefined;
+      user.passwordResetExpires = undefined;
+      user.passwordResetAttempts = 0;
+      user.passwordResetSentAt = undefined;
+    }
+
+    await user.save();
+
+    throw createHttpError(
+      attemptsRemaining > 0
+        ? `Incorrect verification code. ${attemptsRemaining} attempts remaining.`
+        : 'Too many incorrect attempts. Please request another recovery code.',
+      attemptsRemaining > 0 ? 401 : 429
+    );
+  }
+
+  // Generate a separate, random, temporary reset token.
+  const resetToken = crypto.randomBytes(32).toString('hex');
+
+  // Replace the OTP hash with the reset token hash.
+  // The OTP cannot be reused after successful verification.
+  user.passwordResetToken = hashToken(resetToken);
+
+  user.passwordResetExpires = new Date(
+    Date.now() + PASSWORD_RESET_TOKEN_EXPIRY_MS
+  );
+
+  user.passwordResetAttempts = 0;
+
+  await user.save();
+
+  return {
+    resetToken,
+    message: 'Email verified successfully. You can now change your password.',
+  };
+}
+
+// ============================================
+// STEP 2: CHANGE PASSWORD USING RESET TOKEN
+// ============================================
+
+async function resetPassword({ email, resetToken, password }) {
+  if (
+    !email ||
+    typeof resetToken !== 'string' ||
+    !/^[a-f0-9]{64}$/i.test(resetToken) ||
+    !password
+  ) {
+    throw createHttpError(
+      'A valid email address, reset token and new password are required.',
+      400
+    );
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await User.findOne({
+    email: normalizedEmail,
+    isActive: true,
+    isEmailVerified: true,
+  }).select(
+    '+password ' +
+    '+passwordResetToken ' +
+    '+passwordResetExpires ' +
+    '+passwordResetAttempts'
+  );
+
+  if (!user || !user.passwordResetToken) {
+    throw createHttpError(
+      'No active password reset session was found. Please verify your email again.',
+      400
+    );
+  }
+
+  if (
+    !user.passwordResetExpires ||
+    user.passwordResetExpires.getTime() <= Date.now()
+  ) {
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    user.passwordResetAttempts = 0;
+    user.passwordResetSentAt = undefined;
+
+    await user.save();
+
+    throw createHttpError(
+      'Your password reset session has expired. Please verify your email again.',
+      400
+    );
+  }
+
+  // Only the reset token issued after OTP verification is accepted.
+  const tokenMatches = compareOtp(
+    resetToken,
+    user.passwordResetToken
+  );
+
+  if (!tokenMatches) {
+    throw createHttpError(
+      'Invalid password reset session. Please verify your email again.',
+      401
     );
   }
 
   user.password = await bcrypt.hash(password, 12);
 
+  // Invalidate reset token immediately after successful use.
   user.passwordResetToken = undefined;
   user.passwordResetExpires = undefined;
+  user.passwordResetAttempts = 0;
+  user.passwordResetSentAt = undefined;
 
-  // Invalidate any outstanding login verification code.
+  // Clear any legacy login OTP data.
   user.loginOtpHash = undefined;
   user.loginOtpExpires = undefined;
   user.loginOtpAttempts = 0;
@@ -538,17 +588,20 @@ async function resetPassword({ token, password }) {
 
   return {
     message:
-      'Your password has been reset successfully. You can now sign in with your new password.',
+      'Your password has been changed successfully. You can now sign in.',
   };
 }
+
+// ============================================
+// EXPORTS
+// ============================================
 
 module.exports = {
   registerUser,
   loginUser,
-  verifyLoginOtp,
-  resendLoginOtp,
   verifyEmail,
   resendVerificationEmail,
   forgotPassword,
+  verifyPasswordResetOtp,
   resetPassword,
 };
