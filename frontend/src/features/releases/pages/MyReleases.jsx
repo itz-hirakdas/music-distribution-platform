@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Plus,
@@ -13,9 +13,10 @@ import {
   Eye,
   Pencil,
   Filter,
+  RefreshCw,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { releases } from "../data/releases";
+import { useLocation, useNavigate } from "react-router-dom";
+import api from "../../../services/api";
 
 const filters = [
   "All Releases",
@@ -28,24 +29,56 @@ const filters = [
 
 function MyReleases() {
   const navigate = useNavigate();
+  const location = useLocation();
 
+  const dashboardPath = location.pathname.startsWith("/artist-pro")
+    ? "/artist-pro"
+    : "/artist";
+
+  const [releases, setReleases] = useState([]);
   const [activeFilter, setActiveFilter] = useState("All Releases");
   const [searchTerm, setSearchTerm] = useState("");
   const [openMenu, setOpenMenu] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchReleases = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await api.get("/releases/my-releases");
+
+      setReleases(
+        Array.isArray(response.releases) ? response.releases : []
+      );
+    } catch (err) {
+      setError(err.message || "Unable to load your releases.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReleases();
+  }, [fetchReleases]);
 
   const filteredReleases = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
     return releases.filter((release) => {
       const matchesFilter =
         activeFilter === "All Releases" ||
         release.status === activeFilter;
 
       const matchesSearch =
-        release.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        release.artist.toLowerCase().includes(searchTerm.toLowerCase());
+        (release.title || "").toLowerCase().includes(query) ||
+        (release.artist || "").toLowerCase().includes(query) ||
+        (release.releaseCode || "").toLowerCase().includes(query);
 
       return matchesFilter && matchesSearch;
     });
-  }, [activeFilter, searchTerm]);
+  }, [releases, activeFilter, searchTerm]);
 
   const stats = [
     {
@@ -86,6 +119,34 @@ function MyReleases() {
     return classes[status] || "";
   };
 
+  const formatDate = (date) => {
+    if (!date) return "Not scheduled";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Not scheduled";
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const getArtwork = (release) => {
+    if (typeof release.artwork === "string") {
+      return release.artwork;
+    }
+
+    return release.artwork?.url || "";
+  };
+
+  const openRelease = (release) => {
+    navigate(`${dashboardPath}/releases/${release._id}`);
+  };
+
   return (
     <div className="releases-page">
       {/* HEADER */}
@@ -98,7 +159,7 @@ function MyReleases() {
 
         <button
           className="release-upload-btn"
-          onClick={() => navigate("/artist/upload")}
+          onClick={() => navigate(`${dashboardPath}/upload`)}
         >
           <Plus size={18} />
           Upload New Release
@@ -130,8 +191,21 @@ function MyReleases() {
         <div className="releases-section-header">
           <div>
             <h2>Your Music</h2>
-            <p>{filteredReleases.length} releases found</p>
+            <p>
+              {loading
+                ? "Loading releases..."
+                : `${filteredReleases.length} releases found`}
+            </p>
           </div>
+
+          <button
+            type="button"
+            title="Refresh releases"
+            onClick={fetchReleases}
+            disabled={loading}
+          >
+            <RefreshCw size={17} />
+          </button>
         </div>
 
         {/* SEARCH */}
@@ -165,145 +239,202 @@ function MyReleases() {
           ))}
         </div>
 
-        {/* RELEASE LIST */}
-        <div className="release-list">
-          {filteredReleases.length > 0 ? (
-            filteredReleases.map((release) => (
-              <div className="release-item" key={release.id}>
-                <div
-                  className="release-artwork"
-                  onClick={() =>
-                    navigate(`/artist/releases/${release.id}`)
-                  }
-                >
-                  {release.artwork ? (
-                    <img src={release.artwork} alt={release.title} />
-                  ) : (
-                    <div className="release-artwork-placeholder">
-                      <Music2 size={30} />
-                    </div>
-                  )}
-                </div>
+        {/* LOADING */}
+        {loading && (
+          <div className="releases-empty">
+            <RefreshCw size={28} />
+            <h3>Loading your releases</h3>
+            <p>Connecting to your music library...</p>
+          </div>
+        )}
 
-                <div className="release-main-info">
-                  <h3>{release.title}</h3>
-                  <p>{release.artist}</p>
-
-                  <div className="release-meta">
-                    <span>{release.type}</span>
-                    <span className="meta-dot">•</span>
-                    <span>{release.tracks.length} Tracks</span>
-                    <span className="meta-dot">•</span>
-                    <span>{release.genre}</span>
-                  </div>
-                </div>
-
-                <div className="release-date">
-                  <CalendarDays size={15} />
-                  <span>
-                    {new Date(
-                      `${release.releaseDate}T00:00:00`
-                    ).toLocaleDateString("en-IN", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                </div>
-
-                <div className="release-status-wrapper">
-                  <span
-                    className={`release-status ${getStatusClass(
-                      release.status
-                    )}`}
-                  >
-                    {release.status === "Live" && (
-                      <CheckCircle2 size={14} />
-                    )}
-                    {release.status === "In Review" && (
-                      <Clock3 size={14} />
-                    )}
-                    {release.status === "Rejected" && (
-                      <AlertCircle size={14} />
-                    )}
-                    {release.status}
-                  </span>
-                </div>
-
-                {/* MORE OPTIONS */}
-                <div className="release-actions">
-                  <button
-                    title="View release"
-                    onClick={() =>
-                      navigate(`/artist/releases/${release.id}`)
-                    }
-                  >
-                    <Eye size={17} />
-                  </button>
-
-                  <div className="release-menu-wrapper">
-                    <button
-                      title="More options"
-                      onClick={() =>
-                        setOpenMenu(
-                          openMenu === release.id ? null : release.id
-                        )
-                      }
-                    >
-                      <MoreHorizontal size={19} />
-                    </button>
-
-                    {openMenu === release.id && (
-                      <div className="release-dropdown">
-                        <button
-                          onClick={() => {
-                            setOpenMenu(null);
-                            navigate(
-                              `/artist/releases/${release.id}`
-                            );
-                          }}
-                        >
-                          <Eye size={16} />
-                          View Details
-                        </button>
-
-                        <button
-                          onClick={() => {
-                            setOpenMenu(null);
-                            navigate(
-                              `/artist/releases/${release.id}/edit`
-                            );
-                          }}
-                        >
-                          <Pencil size={16} />
-                          Update Release
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="releases-empty">
-              <div className="empty-icon">
-                <Disc3 size={30} />
-              </div>
-
-              <h3>No releases found</h3>
-              <p>Try another search or select a different status.</p>
-
-              <button
-                onClick={() => {
-                  setSearchTerm("");
-                  setActiveFilter("All Releases");
-                }}
-              >
-                Clear Filters
-              </button>
+        {/* ERROR */}
+        {!loading && error && (
+          <div className="releases-empty">
+            <div className="empty-icon">
+              <AlertCircle size={30} />
             </div>
-          )}
-        </div>
+
+            <h3>Unable to load releases</h3>
+            <p>{error}</p>
+
+            <button onClick={fetchReleases}>
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {/* RELEASE LIST */}
+        {!loading && !error && (
+          <div className="release-list">
+            {filteredReleases.length > 0 ? (
+              filteredReleases.map((release) => {
+                const artwork = getArtwork(release);
+                const trackCount = Array.isArray(release.tracks)
+                  ? release.tracks.length
+                  : 0;
+
+                return (
+                  <div
+                    className="release-item"
+                    key={release._id}
+                  >
+                    <div
+                      className="release-artwork"
+                      onClick={() => openRelease(release)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") openRelease(release);
+                      }}
+                    >
+                      {artwork ? (
+                        <img
+                          src={artwork}
+                          alt={release.title}
+                        />
+                      ) : (
+                        <div className="release-artwork-placeholder">
+                          <Music2 size={30} />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="release-main-info">
+                      <h3>{release.title}</h3>
+                      <p>{release.artist}</p>
+
+                      <div className="release-meta">
+                        <span>{release.type || "Release"}</span>
+                        <span className="meta-dot">•</span>
+                        <span>{trackCount} Tracks</span>
+                        <span className="meta-dot">•</span>
+                        <span>{release.genre || "Genre not set"}</span>
+                      </div>
+
+                      {release.releaseCode && (
+                        <small>{release.releaseCode}</small>
+                      )}
+                    </div>
+
+                    <div className="release-date">
+                      <CalendarDays size={15} />
+                      <span>{formatDate(release.releaseDate)}</span>
+                    </div>
+
+                    <div className="release-status-wrapper">
+                      <span
+                        className={`release-status ${getStatusClass(
+                          release.status
+                        )}`}
+                      >
+                        {release.status === "Live" && (
+                          <CheckCircle2 size={14} />
+                        )}
+
+                        {release.status === "In Review" && (
+                          <Clock3 size={14} />
+                        )}
+
+                        {release.status === "Rejected" && (
+                          <AlertCircle size={14} />
+                        )}
+
+                        {release.status}
+                      </span>
+                    </div>
+
+                    {/* MORE OPTIONS */}
+                    <div className="release-actions">
+                      <button
+                        title="View release"
+                        onClick={() => openRelease(release)}
+                      >
+                        <Eye size={17} />
+                      </button>
+
+                      <div className="release-menu-wrapper">
+                        <button
+                          title="More options"
+                          onClick={() =>
+                            setOpenMenu(
+                              openMenu === release._id
+                                ? null
+                                : release._id
+                            )
+                          }
+                        >
+                          <MoreHorizontal size={19} />
+                        </button>
+
+                        {openMenu === release._id && (
+                          <div className="release-dropdown">
+                            <button
+                              onClick={() => {
+                                setOpenMenu(null);
+                                openRelease(release);
+                              }}
+                            >
+                              <Eye size={16} />
+                              View Details
+                            </button>
+
+                            <button
+                              onClick={() => {
+                                setOpenMenu(null);
+                                navigate(
+                                  `${dashboardPath}/releases/${release._id}/edit`
+                                );
+                              }}
+                            >
+                              <Pencil size={16} />
+                              Update Release
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="releases-empty">
+                <div className="empty-icon">
+                  <Disc3 size={30} />
+                </div>
+
+                <h3>
+                  {releases.length === 0
+                    ? "No releases yet"
+                    : "No releases found"}
+                </h3>
+
+                <p>
+                  {releases.length === 0
+                    ? "Your submitted releases will appear here."
+                    : "Try another search or select a different status."}
+                </p>
+
+                {releases.length === 0 ? (
+                  <button
+                    onClick={() => navigate(`${dashboardPath}/upload`)}
+                  >
+                    Upload Your First Release
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setSearchTerm("");
+                      setActiveFilter("All Releases");
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* INFORMATION */}

@@ -1,0 +1,59 @@
+
+const fs = require("fs/promises");
+const path = require("path");
+const crypto = require("crypto");
+
+const { supabase, bucketName } = require("../../../config/supabase");
+
+async function uploadReleaseFile(file, folder) {
+  if (!file || !file.path) {
+    throw new Error("Upload file is missing.");
+  }
+
+  const fileBuffer = await fs.readFile(file.path);
+
+  const extension = path.extname(file.originalname).toLowerCase();
+  const uniqueName = `${crypto.randomUUID()}${extension}`;
+  const storagePath = `${folder}/${uniqueName}`;
+
+  const contentType =
+    file.fieldname === "audioFiles"
+      ? "audio/wav"
+      : file.mimetype;
+
+  const { data, error } = await supabase.storage
+    .from(bucketName)
+    .upload(storagePath, fileBuffer, {
+      contentType,
+      cacheControl: "3600",
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error(`Supabase upload failed: ${error.message}`);
+  }
+
+  return {
+    path: data.path,
+    originalName: file.originalname,
+    size: file.size,
+    contentType,
+  };
+}
+
+async function deleteReleaseFile(storagePath) {
+  if (!storagePath) return;
+
+  const { error } = await supabase.storage
+    .from(bucketName)
+    .remove([storagePath]);
+
+  if (error) {
+    throw new Error(`Supabase deletion failed: ${error.message}`);
+  }
+}
+
+module.exports = {
+  uploadReleaseFile,
+  deleteReleaseFile,
+};

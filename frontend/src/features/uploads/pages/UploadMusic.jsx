@@ -1,9 +1,10 @@
-﻿
+
 import "../../../styles/upload-review.css";
 
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../app/providers/AuthProvider";
+import api from "../../../services/api";
 
 import {
   ArrowLeft,
@@ -210,6 +211,7 @@ function UploadMusic() {
   const [artwork, setArtwork] = useState(null);
   const [artworkError, setArtworkError] = useState("");
   const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [artworkPreview, setArtworkPreview] = useState("");
 
   const artworkPreviewUrlRef = useRef("");
@@ -567,10 +569,100 @@ function UploadMusic() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const submitRelease = () => {
-    setMessage(
-      "Your release information is ready. Connect the release submission backend to save and submit it for QC review."
+  const submitRelease = async () => {
+    if (isSubmitting) return;
+
+    if (!artwork || tracks.length === 0) {
+      setMessage("Please upload release artwork and at least one WAV audio file.");
+      return;
+    }
+
+    const incompleteTrack = tracks.find(
+      (track) =>
+        !track.title?.trim() ||
+        !track.artist?.trim() ||
+        !track.composer?.trim() ||
+        !track.producer?.trim() ||
+        !track.explicit ||
+        !track.language ||
+        (track.lyrics === "Yes" && !track.lyricist?.trim())
     );
+
+    if (incompleteTrack) {
+      setMessage(`Please complete all required metadata for Track ${incompleteTrack.number}.`);
+      return;
+    }
+
+    setIsSubmitting(true);
+    setMessage("Uploading your release. Please keep this page open...");
+
+    try {
+      const artistNames = getArtistNames();
+      const formData = new FormData();
+
+      const metadata = {
+        title: album.title.trim(),
+        version: album.version || "",
+        artist: artistNames.join(", "),
+        primaryArtists: artistNames,
+        language: album.language,
+        primaryGenre: album.primaryGenre,
+        secondaryGenre: album.secondaryGenre === "None" ? "" : album.secondaryGenre,
+        label: album.label.trim(),
+        coverSong: album.coverSong,
+        remixSong: album.remixSong,
+        compilation: album.compilation,
+        lyrics: album.lyrics,
+        explicit: album.explicit,
+        credits: {
+          composers: composers
+            .filter((person) => person.name.trim())
+            .map(({ role, name }) => ({ role, name: name.trim() })),
+          lyricists: album.lyrics === "Yes"
+            ? lyricists.filter((person) => person.name.trim()).map(({ role, name }) => ({ role, name: name.trim() }))
+            : [],
+          producers: producers
+            .filter((person) => person.name.trim())
+            .map(({ role, name }) => ({ role, name: name.trim() })),
+        },
+        copyright: {
+          cLineOwner: album.compositionOwner.trim(),
+          cLineYear: album.compositionYear,
+          pLineOwner: album.recordingOwner.trim(),
+          pLineYear: album.recordingYear,
+        },
+        digitalDate: album.digitalDate || null,
+        originalDate: album.originalDate || null,
+        preorderDate: album.preorderDate || null,
+        upc: album.upc.trim(),
+        tracks: tracks.map((track, index) => ({
+          title: track.title.trim(),
+          version: track.version || "",
+          trackNumber: Number(track.number) || index + 1,
+          artist: track.artist.trim(),
+          composer: track.composer.trim(),
+          lyricist: track.lyrics === "Yes" ? (track.lyricist || "").trim() : "",
+          producer: track.producer.trim(),
+          lyrics: track.lyrics,
+          language: track.language,
+          genre: track.primaryGenre || album.primaryGenre,
+          explicit: track.explicit,
+          isrc: index === 0 ? album.isrc.trim() : "",
+        })),
+      };
+
+      formData.append("metadata", JSON.stringify(metadata));
+      tracks.forEach((track) => formData.append("audioFiles", track.file));
+      formData.append("artwork", artwork);
+
+      const response = await api.postForm("/releases", formData);
+      setMessage(response.message || "Release submitted successfully for QC review.");
+      navigate(isArtistPro ? "/artist-pro" : "/artist");
+    } catch (error) {
+      setMessage(error.message || "Release submission failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const steps = [
@@ -1478,8 +1570,7 @@ function UploadMusic() {
 
             <p className="upload-hint">
               Please review all information before submitting your release.
-              Submission currently requires backend integration to save the
-              release and send it for QC review.
+              Your audio files and artwork will be securely uploaded for QC review.
             </p>
           </>
         )}
@@ -1531,9 +1622,10 @@ function UploadMusic() {
               type="button"
               className="primary-button"
               onClick={submitRelease}
+              disabled={isSubmitting}
             >
               <CheckCircle size={17} />
-              Submit for QC Review
+              {isSubmitting ? "Uploading Release..." : "Submit for QC Review"}
             </button>
           )}
         </div>

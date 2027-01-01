@@ -16,42 +16,97 @@ import {
   AlertTriangle,
   Crown,
   Sparkles,
+  Users,
+  Building2,
+  FileMusic,
+  Receipt,
+  ShieldCheck,
+  ClipboardCheck,
 } from "lucide-react";
 
 import { useAuth } from "../../app/providers/AuthProvider";
 
-const artistMenuItems = [
-  { name: "Overview", path: "/artist", icon: LayoutDashboard },
-  { name: "My Releases", path: "/artist/releases", icon: Disc3 },
-  { name: "Upload Music", path: "/artist/upload", icon: Upload },
-  { name: "Analytics", path: "/artist/analytics", icon: ChartNoAxesCombined },
-  { name: "Earnings", path: "/artist/earnings", icon: Wallet },
-];
+const dashboardMenus = {
+  artist: {
+    title: "WORKSPACE",
+    home: "/artist",
+    items: [
+      { name: "Overview", path: "/artist", icon: LayoutDashboard },
+      { name: "My Releases", path: "/artist/releases", icon: Disc3 },
+      { name: "Upload Music", path: "/artist/upload", icon: Upload },
+      { name: "Analytics", path: "/artist/analytics", icon: ChartNoAxesCombined },
+      { name: "Earnings", path: "/artist/earnings", icon: Wallet },
+    ],
+  },
 
-const proMenuItems = [
-  { name: "Overview", path: "/artist", icon: LayoutDashboard },
-  { name: "My Releases", path: "/artist/releases", icon: Disc3 },
-  { name: "Priority Release Upload", path: "/artist/upload", icon: Upload },
-  { name: "Advanced Analytics", path: "/artist/analytics", icon: ChartNoAxesCombined },
-  { name: "Royalty Insights", path: "/artist/earnings", icon: Wallet },
-];
+  artist_pro: {
+    title: "PRO WORKSPACE",
+    home: "/artist-pro",
+    items: [
+      { name: "Overview", path: "/artist-pro", icon: LayoutDashboard },
+      { name: "My Releases", path: "/artist-pro/releases", icon: Disc3 },
+      { name: "Priority Upload", path: "/artist-pro/upload", icon: Upload },
+      { name: "Advanced Analytics", path: "/artist-pro/analytics", icon: ChartNoAxesCombined },
+      { name: "Royalty Insights", path: "/artist-pro/earnings", icon: Wallet },
+    ],
+  },
 
-const accountItems = [
-  { name: "Profile", path: "/artist/profile", icon: UserRound },
-  { name: "Settings", path: "/artist/settings", icon: Settings },
-  { name: "Support", path: "/artist/support", icon: Headphones },
-];
+  label: {
+    title: "LABEL WORKSPACE",
+    home: "/label",
+    items: [
+      { name: "Overview", path: "/label", icon: LayoutDashboard },
+      { name: "My Artists", path: "/label/artists", icon: Users },
+      { name: "Music Catalog", path: "/label/catalog", icon: FileMusic },
+      { name: "Releases", path: "/label/releases", icon: Disc3 },
+      { name: "Reports", path: "/label/reports", icon: ChartNoAxesCombined },
+      { name: "Earnings", path: "/label/earnings", icon: Wallet },
+    ],
+  },
+
+  admin: {
+    title: "ADMINISTRATION",
+    home: "/admin",
+    items: [
+      { name: "Overview", path: "/admin", icon: LayoutDashboard },
+      { name: "Users", path: "/admin/users", icon: Users },
+      { name: "Artists", path: "/admin/artists", icon: Music2 },
+      { name: "Labels", path: "/admin/labels", icon: Building2 },
+      { name: "Releases", path: "/admin/releases", icon: Disc3 },
+      { name: "Release Reviews", path: "/admin/reviews", icon: ClipboardCheck },
+      { name: "Transactions", path: "/admin/transactions", icon: Receipt },
+      { name: "Platform Settings", path: "/admin/settings", icon: Settings },
+    ],
+  },
+};
 
 function Sidebar({ isOpen, onNavigate }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const isArtistPro = user?.role === "artist_pro";
-
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const menuItems = isArtistPro ? proMenuItems : artistMenuItems;
+  const role = user?.role || "artist";
+  const dashboard = dashboardMenus[role] || dashboardMenus.artist;
+
+  const accountItems = [
+    {
+      name: "Profile",
+      path: `${dashboard.home}/profile`,
+      icon: UserRound,
+    },
+    {
+      name: "Settings",
+      path: `${dashboard.home}/settings`,
+      icon: Settings,
+    },
+    {
+      name: "Support",
+      path: `${dashboard.home}/support`,
+      icon: Headphones,
+    },
+  ];
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -76,7 +131,7 @@ function Sidebar({ isOpen, onNavigate }) {
         <NavLink
           key={item.path}
           to={item.path}
-          end={item.path === "/artist"}
+          end={item.path === dashboard.home}
           onClick={onNavigate}
           className={({ isActive }) =>
             `sidebar-link ${isActive ? "active" : ""}`
@@ -88,6 +143,10 @@ function Sidebar({ isOpen, onNavigate }) {
       );
     });
 
+  const isArtistPro = role === "artist_pro";
+  const isAdmin = role === "admin";
+  const isLabel = role === "label";
+
   return (
     <>
       <aside
@@ -95,7 +154,11 @@ function Sidebar({ isOpen, onNavigate }) {
         aria-label="Main navigation"
       >
         <div className="sidebar-brand-row">
-          <Link to="/artist" className="sidebar-logo" onClick={onNavigate}>
+          <Link
+            to={dashboard.home}
+            className="sidebar-logo"
+            onClick={onNavigate}
+          >
             <div className="logo-icon">
               <Music2 size={21} />
             </div>
@@ -123,13 +186,25 @@ function Sidebar({ isOpen, onNavigate }) {
           </div>
         )}
 
+        {isLabel && (
+          <div className="sidebar-pro-badge">
+            <Building2 size={15} />
+            <span>LABEL ACCOUNT</span>
+          </div>
+        )}
+
+        {isAdmin && (
+          <div className="sidebar-pro-badge">
+            <ShieldCheck size={15} />
+            <span>ADMINISTRATOR</span>
+          </div>
+        )}
+
         <div className="sidebar-section">
-          <p className="sidebar-label">
-            {isArtistPro ? "PRO WORKSPACE" : "WORKSPACE"}
-          </p>
+          <p className="sidebar-label">{dashboard.title}</p>
 
           <nav className="sidebar-nav">
-            {renderLinks(menuItems)}
+            {renderLinks(dashboard.items)}
           </nav>
         </div>
 
